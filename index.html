@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>SQL-Labor</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -23,7 +23,7 @@
 <main id="seite-home" class="seite">
   <section class="hero">
     <h1>SQL lernen – <span>direkt im Browser.</span></h1>
-    <p>Wähle eine Datenbank, schreibe SQL-Befehle selbst oder setze sie mit dem Baukasten zusammen und löse Aufgaben, die sofort geprüft werden.</p>
+    <p>Wähle eine Datenbank, setze SQL-Befehle aus Bausteinen zusammen oder schreibe sie selbst – und sieh sofort das Ergebnis.</p>
     <div class="hero-btns">
       <a class="btn primary gross" href="#editor">Zum Editor</a>
       <a class="btn gross" href="#datenbanken">Datenbanken ansehen</a>
@@ -34,7 +34,7 @@
     <a class="karte link" href="#editor">
       <div class="k-icon">⌨️</div>
       <h3>Editor</h3>
-      <p>SQL eintippen oder mit Dropdowns zusammenklicken, ausführen und das Ergebnis als Tabelle sehen.</p>
+      <p>Befehle aus Bausteinen mit leeren Feldern zusammensetzen oder selbst tippen und das Ergebnis als Tabelle sehen.</p>
     </a>
     <a class="karte link" href="#datenbanken">
       <div class="k-icon">🗂️</div>
@@ -44,7 +44,7 @@
     <a class="karte link" href="#" data-oeffne="krimi">
       <div class="k-icon">🔍</div>
       <h3>Kriminalfall</h3>
-      <p>Der Schulpokal ist verschwunden! Finde den Täter Schritt für Schritt mit SQL.</p>
+      <p>Der Schulpokal ist verschwunden! Durchsuche Zeugenaussagen und Türprotokolle und finde den Täter.</p>
     </a>
   </section>
 
@@ -52,9 +52,9 @@
     <h2>So funktioniert’s</h2>
     <ol class="schritte">
       <li><b>Datenbank wählen</b><span>oben im Editor oder auf der Seite „Datenbanken“</span></li>
-      <li><b>Befehl schreiben</b><span>selbst tippen oder unter „Befehl wählen“ eine Vorlage nehmen und die Lücken ‹…› per Dropdown füllen</span></li>
-      <li><b>Ausführen</b><span>mit dem Knopf ▶ oder Strg + Enter</span></li>
-      <li><b>Aufgabe prüfen</b><span>rechts bei „Aufgaben“ auf „Lösung prüfen“ tippen</span></li>
+      <li><b>Baustein antippen</b><span>z. B. SELECT ___ FROM ___ – er erscheint mit leeren Feldern</span></li>
+      <li><b>Felder füllen</b><span>ein Feld ___ antippen und unten Tabelle, Spalte oder Wert wählen</span></li>
+      <li><b>Ausführen</b><span>mit dem grünen ▶ – das Ergebnis erscheint darunter</span></li>
     </ol>
   </section>
 
@@ -72,31 +72,25 @@
       <select id="dbsel" aria-label="Datenbank auswählen"></select>
     </label>
     <button class="btn" id="b-reset" title="Alle Änderungen an dieser Datenbank verwerfen">↺ Zurücksetzen</button>
+    <div class="modus" role="group" aria-label="Eingabeart">
+      <button class="on" id="m-bau">🧩 Bausteine</button>
+      <button id="m-text">✏️ Selbst schreiben</button>
+    </div>
   </div>
 
   <div class="editor-grid">
     <section class="arbeit">
       <div class="panel">
-        <div class="baukasten" aria-label="Baukasten">
-          <div class="bk-reihe">
-            <select id="bk-vorlage" class="bk-sel wichtig" aria-label="Befehl wählen"></select>
-            <select id="bk-tabelle" class="bk-sel" aria-label="Tabelle einsetzen"></select>
-            <select id="bk-spalte" class="bk-sel" aria-label="Spalte einsetzen"></select>
-            <select id="bk-vergleich" class="bk-sel" aria-label="Vergleich einsetzen"></select>
-            <select id="bk-funktion" class="bk-sel" aria-label="Funktion einsetzen"></select>
-            <select id="bk-wert" class="bk-sel" aria-label="Wert einsetzen"></select>
-          </div>
-          <div class="bk-reihe scroll" id="bk-woerter"></div>
+        <div id="anzeige" class="code-anzeige" aria-live="polite"></div>
+        <textarea id="sql" hidden spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off"
+          aria-label="SQL-Eingabe" placeholder="Schreibe hier deinen SQL-Befehl …"></textarea>
+        <div class="aktionen">
+          <button class="aktion loeschen" id="b-del" title="Markiertes löschen">⌫</button>
+          <span class="hinweis" id="hinweis">Tippe ein Feld ___ an, um es zu füllen.</span>
+          <button class="aktion ausfuehren" id="b-run" title="Ausführen">▶</button>
         </div>
-        <textarea id="sql" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off"
-          aria-label="SQL-Eingabe" placeholder="Schreibe hier deinen SQL-Befehl – oder wähle oben „Befehl wählen“."></textarea>
-        <div class="leiste">
-          <button class="btn primary" id="b-run">▶ Ausführen</button>
-          <button class="btn" id="bk-luecke" title="Nächste Lücke ‹…› markieren">⇥ Nächste Lücke</button>
-          <button class="btn" id="bk-zurueck" title="Letzte Einfügung rückgängig">↶ Rückgängig</button>
-          <button class="btn" id="b-clear">Leeren</button>
-          <span class="hinweis">Strg + Enter führt aus</span>
-        </div>
+        <div id="optionen" class="optionen" hidden></div>
+        <div id="bausteine" class="bausteine"></div>
       </div>
 
       <div class="panel ergebnis">
@@ -106,14 +100,8 @@
     </section>
 
     <aside class="panel seite-rechts">
-      <div class="tabs" role="tablist">
-        <button class="on" data-tab="aufgaben" role="tab">Aufgaben</button>
-        <button data-tab="tabellen" role="tab">Tabellen</button>
-        <button data-tab="befehle" role="tab">Befehle</button>
-      </div>
-      <div class="pane" id="p-aufgaben"></div>
-      <div class="pane" id="p-tabellen" hidden></div>
-      <div class="pane" id="p-befehle" hidden></div>
+      <div class="rechts-kopf">Tabellen</div>
+      <div class="pane" id="p-tabellen"></div>
     </aside>
   </div>
 </main>
@@ -122,7 +110,7 @@
 <main id="seite-datenbanken" class="seite" hidden>
   <div class="db-kopf">
     <h1>Datenbanken</h1>
-    <input type="search" id="suche" placeholder="Suchen: Datenbank, Tabelle, Spalte oder Aufgabe …" aria-label="Datenbanken durchsuchen">
+    <input type="search" id="suche" placeholder="Suchen: Datenbank, Tabelle oder Spalte …" aria-label="Datenbanken durchsuchen">
   </div>
   <div id="db-liste" class="db-liste"></div>
 
@@ -136,10 +124,8 @@
 
 <div id="loading">SQL-Labor wird geladen …</div>
 
-<script src="datenbanken.js?v=4"></script>
-<script src="aufgaben.js?v=4"></script>
-<script src="befehle.js?v=4"></script>
-<script src="baukasten.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="datenbanken.js?v=5"></script>
+<script src="baukasten.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

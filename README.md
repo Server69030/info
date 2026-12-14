@@ -7,11 +7,9 @@ Eine SQL-Übungsseite für den Informatik-Unterricht. Sie läuft komplett im Bro
 |---|---|
 | `index.html` | Grundgerüst mit den Seiten Home, Editor und Datenbanken |
 | `style.css` | Design (dunkel, für Tablets optimiert) |
-| `app.js` | Programmlogik: Ausführen, Prüfen, Seiten |
-| `baukasten.js` | Baukasten: Vorlagen, Dropdowns und Knöpfe zum Einsetzen |
+| `app.js` | Programmlogik: Ausführen, Seiten, Datenbanken laden |
+| `baukasten.js` | Bausteine-Editor (Befehle aus Bausteinen mit leeren Feldern) |
 | `datenbanken.js` | Alle eingebauten Datenbanken (Tabellen und Daten) |
-| `aufgaben.js` | Alle Aufgaben mit Musterlösungen |
-| `befehle.js` | Befehlsübersicht mit Erklärungen und Beispielen |
 | `Zoo.db` | Zoo-Datenbank (Lizenz beachten, siehe unten) |
 
 ## Datenbanken
@@ -27,8 +25,11 @@ Bei Änderungen an CSS oder JS in `index.html` die Zahl hinter `?v=` erhöhen. D
 
 **Lizenz der Zoo-Datenbank:** Laut der Datei dürfen nur Inhaber des Buches „Informatik Sekundarstufe I“ (C.C.Buchner) mit ihr arbeiten. Ein öffentliches Repository macht sie für alle herunterladbar. Alternative: `Zoo.db` nicht hochladen und den Schülern über die Lernplattform geben. Sie öffnen die Datei dann über „Eigene Datenbank öffnen“. Fehlt `Zoo.db`, startet die Seite automatisch mit „Schule“.
 
-## Eigene Aufgaben ergänzen
-In `aufgaben.js` hat jede Datenbank eine Liste. Eine Aufgabe braucht `thema`, `titel`, `text` und `loesung`. Optional sind `tipp`, `sortiert: true` (wenn die Reihenfolge zählt) und `pruefung` (für INSERT, UPDATE und DELETE). Geprüft wird das Ergebnis, nicht der Text. Darum zählen auch andere richtige Lösungen.
+## Bedienung des Editors
+- **🧩 Bausteine:** Unten auf einen Baustein tippen, z. B. `SELECT ___ FROM ___`. Danach ein leeres Feld `___` antippen und aus den Knöpfen darunter wählen: Tabelle, Spalte, Vergleich oder Wert. Ein Wert lässt sich auch eintippen.
+- **⌫** löscht das markierte Feld. Tippt man auf ein Schlüsselwort wie `WHERE`, wird der ganze Baustein markiert und mit ⌫ gelöscht.
+- **▶** führt den Befehl aus.
+- **✏️ Selbst schreiben** schaltet auf freie Texteingabe um.
 
 ## Eigene Datenbank einbauen
 In `datenbanken.js` einen neuen Eintrag anlegen, entweder mit `seed` (SQL-Befehle) oder mit `datei: "Name.db"`. Die Datei kommt in denselben Ordner.

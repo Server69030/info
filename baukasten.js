@@ -1,161 +1,279 @@
 // =====================================================================
-//  BAUKASTEN
-//  Befehle per Knopf und Dropdown in das Eingabefeld einsetzen.
-//  Lücken sehen so aus: ‹tabelle› – tippe eine Lücke an, um sie zu
-//  markieren, und wähle dann etwas aus einem Dropdown.
+//  BAUKASTEN (wie bei SQLverine)
+//  Befehle werden aus Bausteinen zusammengesetzt. Jeder Baustein hat
+//  leere Felder ___ . Ein Feld antippen → unten erscheinen passende
+//  Möglichkeiten (Tabellen, Spalten, Vergleiche, Werte …).
 // =====================================================================
 
-const VORLAGEN = [
-  { name: "Daten anzeigen (SELECT)",       sql: "SELECT ‹spalten› FROM ‹tabelle›;" },
-  { name: "Mit Bedingung (WHERE)",         sql: "SELECT ‹spalten› FROM ‹tabelle› WHERE ‹bedingung›;" },
-  { name: "Sortiert (ORDER BY)",           sql: "SELECT ‹spalten› FROM ‹tabelle› ORDER BY ‹spalte› ASC;" },
-  { name: "Die ersten n (LIMIT)",          sql: "SELECT ‹spalten› FROM ‹tabelle› ORDER BY ‹spalte› DESC LIMIT ‹anzahl›;" },
-  { name: "Zählen pro Gruppe (GROUP BY)",  sql: "SELECT ‹spalte›, COUNT(*) FROM ‹tabelle› GROUP BY ‹spalte›;" },
-  { name: "Gruppen filtern (HAVING)",      sql: "SELECT ‹spalte›, COUNT(*) FROM ‹tabelle› GROUP BY ‹spalte› HAVING COUNT(*) > ‹anzahl›;" },
-  { name: "Tabellen verbinden (JOIN)",     sql: "SELECT ‹spalten›\nFROM ‹tabelle1›\nJOIN ‹tabelle2› ON ‹tabelle1.spalte› = ‹tabelle2.spalte›;" },
-  { name: "Einfügen (INSERT)",             sql: "INSERT INTO ‹tabelle› (‹spalten›) VALUES (‹werte›);" },
-  { name: "Ändern (UPDATE)",               sql: "UPDATE ‹tabelle› SET ‹spalte› = ‹wert› WHERE ‹bedingung›;" },
-  { name: "Löschen (DELETE)",              sql: "DELETE FROM ‹tabelle› WHERE ‹bedingung›;" },
-];
+const BAUSTEINE = {
+  select:  { teile: ["SELECT", { art: "spalten" }, "FROM", { art: "tabelle" }], rang: 0, start: true },
+  insert:  { teile: ["INSERT INTO", { art: "tabelle" }, "(", { art: "spalten", ohneStern: true }, ") VALUES (", { art: "werte" }, ")"], rang: 0, start: true },
+  update:  { teile: ["UPDATE", { art: "tabelle" }, "SET", { art: "spalte" }, "=", { art: "wert" }], rang: 0, start: true },
+  delete:  { teile: ["DELETE FROM", { art: "tabelle" }], rang: 0, start: true },
+  join:    { teile: ["JOIN", { art: "tabelle" }, "ON", { art: "spalte" }, "=", { art: "spalte" }], rang: 1, mehrfach: true, nach: ["select"] },
+  where:   { teile: ["WHERE", { art: "spalte" }, { art: "op" }, { art: "wert" }], rang: 2, nach: ["select", "update", "delete"] },
+  and:     { teile: ["AND", { art: "spalte" }, { art: "op" }, { art: "wert" }], rang: 3, mehrfach: true, braucht: "where" },
+  or:      { teile: ["OR", { art: "spalte" }, { art: "op" }, { art: "wert" }], rang: 3, mehrfach: true, braucht: "where" },
+  groupby: { teile: ["GROUP BY", { art: "spalte" }], rang: 4, nach: ["select"] },
+  having:  { teile: ["HAVING", { art: "agg" }, { art: "op" }, { art: "wert" }], rang: 5, braucht: "groupby" },
+  orderby: { teile: ["ORDER BY", { art: "spalte" }, { art: "richtung", standard: "ASC" }], rang: 6, nach: ["select"] },
+  limit:   { teile: ["LIMIT", { art: "zahl" }], rang: 7, nach: ["select"] },
+};
 
-const SCHLUESSELWOERTER = ["SELECT", "*", "FROM", "WHERE", "AND", "OR", "NOT", "ORDER BY", "ASC", "DESC",
-  "LIMIT", "GROUP BY", "HAVING", "JOIN", "ON", "DISTINCT", "AS", ",", "(", ")", ";"];
-
-const VERGLEICHE = [
-  ["=", "=  gleich"], ["<>", "<>  ungleich"], ["<", "<  kleiner"], [">", ">  größer"],
-  ["<=", "<=  kleiner oder gleich"], [">=", ">=  größer oder gleich"],
-  ["LIKE '‹muster›%'", "LIKE  Muster (beginnt mit …)"], ["IN (‹werte›)", "IN  ist einer von …"],
-  ["BETWEEN ‹von› AND ‹bis›", "BETWEEN  liegt zwischen"], ["IS NULL", "IS NULL  ist leer"], ["IS NOT NULL", "IS NOT NULL  ist nicht leer"],
-];
-
-const FUNKTIONEN = [
-  ["COUNT(*)", "COUNT(*)  Zeilen zählen"], ["COUNT(‹spalte›)", "COUNT(spalte)  Werte zählen"],
-  ["SUM(‹spalte›)", "SUM  Summe"], ["AVG(‹spalte›)", "AVG  Durchschnitt"], ["MIN(‹spalte›)", "MIN  kleinster Wert"],
-  ["MAX(‹spalte›)", "MAX  größter Wert"], ["ROUND(‹zahl›, 2)", "ROUND  runden"], ["UPPER(‹spalte›)", "UPPER  GROSSBUCHSTABEN"],
-  ["LENGTH(‹spalte›)", "LENGTH  Textlänge"],
-];
+const VERGLEICHE = ["=", "<>", "<", ">", "<=", ">=", "LIKE", "IS NULL", "IS NOT NULL"];
+const FUNKTIONEN = ["COUNT", "SUM", "AVG", "MIN", "MAX"];
+const FELD_TITEL = {
+  tabelle: "Tabelle wählen", spalten: "Spalten wählen", spalte: "Spalte wählen", op: "Vergleich wählen",
+  wert: "Wert eingeben oder wählen", zahl: "Anzahl eingeben", richtung: "Sortierrichtung", agg: "Funktion wählen", werte: "Werte eingeben",
+};
 
 const Baukasten = (() => {
-  let ta, db = null, auswahl = { start: 0, end: 0 }, letzteSpalte = null;
-  const verlauf = [];
-  const el = id => document.getElementById(id);
+  let db = null;
+  let befehl = [];          // Liste von Bausteinen: { typ, felder: { teilIndex: wert } }
+  let auswahl = null;       // { b: bausteinIndex, t: teilIndex } oder { b, ganz: true }
+  let wartendeFunktion = null;
+  let onAenderung = () => {};
+  const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const PH = /‹[^›]*›/;
+  const qn = n => '"' + String(n).replace(/"/g, '""') + '"';
 
-  function merke() { auswahl = { start: ta.selectionStart, end: ta.selectionEnd }; }
-  function sichern() { verlauf.push(ta.value); if (verlauf.length > 50) verlauf.shift(); }
-
-  function waehle(s, e) {
-    auswahl = { start: s, end: e };
-    ta.setSelectionRange(s, e);
-    if (document.activeElement !== ta && !istTouch()) ta.focus();
+  // ---------- Hilfen zur Datenbank ----------
+  function tabellen() {
+    const r = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'verine_%' ORDER BY name");
+    return r.length ? r[0].values.map(v => v[0]) : [];
   }
-  const istTouch = () => matchMedia("(pointer: coarse)").matches;
+  function spaltenVon(t) {
+    try { return (db.exec(`PRAGMA table_info(${qn(t)})`)[0]?.values || []).map(c => c[1]); } catch { return []; }
+  }
+  function tabellenImBefehl() {
+    const l = [];
+    befehl.forEach(b => BAUSTEINE[b.typ].teile.forEach((t, i) => { if (t.art === "tabelle" && b.felder[i]) l.push(b.felder[i]); }));
+    return [...new Set(l)];
+  }
+  const mitJoin = () => befehl.some(b => b.typ === "join");
 
-  // nächste Lücke ab Position markieren (am Ende wieder von vorne)
-  function naechsteLuecke(ab = auswahl.end) {
-    const v = ta.value;
-    let m = v.slice(ab).match(PH), pos = m ? ab + m.index : -1;
-    if (!m) { m = v.match(PH); pos = m ? m.index : -1; }
-    if (m) waehle(pos, pos + m[0].length);
-    return !!m;
+  // ---------- Bausteine einfügen / löschen ----------
+  function verfuegbar() {
+    const typen = befehl.map(b => b.typ);
+    const start = befehl[0]?.typ;
+    if (!start) return Object.keys(BAUSTEINE).filter(k => BAUSTEINE[k].start);
+    return Object.keys(BAUSTEINE).filter(k => {
+      const d = BAUSTEINE[k];
+      if (d.start) return false;
+      if (d.nach && !d.nach.includes(start)) return false;
+      if (d.braucht && !typen.includes(d.braucht)) return false;
+      if (!d.mehrfach && typen.includes(k)) return false;
+      return true;
+    });
   }
 
-  function einsetzen(text) {
-    sichern();
-    const v = ta.value, { start, end } = auswahl;
-    const markiert = v.slice(start, end);
-    let t = text;
-    if (!/^‹[^›]*›$/.test(markiert)) {
-      const vor = v.slice(0, start), nach = v.slice(end);
-      if (vor && !/[\s(]$/.test(vor) && !/^[,);]/.test(t)) t = " " + t;
-      if (t === ",") t = ", ";
-      else if (!/[\s(]$/.test(t) && (!nach || !/^[\s,);]/.test(nach))) t = t + " ";
+  function fuegeEin(typ) {
+    const d = BAUSTEINE[typ], neu = { typ, felder: {} };
+    d.teile.forEach((t, i) => { if (typeof t === "object") neu.felder[i] = t.standard ?? (["spalten", "werte"].includes(t.art) ? [] : null); });
+    if (d.start) befehl = [neu];
+    else {
+      let pos = befehl.length;
+      for (let i = 0; i < befehl.length; i++) if (BAUSTEINE[befehl[i].typ].rang > d.rang) { pos = i; break; }
+      befehl.splice(pos, 0, neu);
     }
-    ta.value = v.slice(0, start) + t + v.slice(end);
-    const ende = start + t.length;
-    // enthält der eingesetzte Text selbst eine Lücke? Dann diese markieren
-    const inner = t.match(PH);
-    if (inner) waehle(start + inner.index, start + inner.index + inner[0].length);
-    else waehle(ende, ende);
-    ta.dispatchEvent(new Event("input"));
+    const b = befehl.indexOf(neu);
+    const ersteLuecke = d.teile.findIndex((t, i) => typeof t === "object" && leer(neu.felder[i]));
+    auswahl = ersteLuecke >= 0 ? { b, t: ersteLuecke } : { b, ganz: true };
+    zeichne();
   }
 
-  function vorlage(sql) {
-    if (ta.value.trim() && !confirm("Die Vorlage ersetzt deine bisherige Eingabe. Fortfahren?")) return;
-    sichern();
-    ta.value = sql;
-    auswahl = { start: 0, end: 0 };
-    naechsteLuecke(0);
+  const leer = w => w === null || w === undefined || (Array.isArray(w) && !w.length);
+
+  function loeschen() {
+    if (!befehl.length) return;
+    if (!auswahl) auswahl = { b: befehl.length - 1, ganz: true };
+    const bs = befehl[auswahl.b];
+    if (!auswahl.ganz) {
+      const w = bs.felder[auswahl.t], art = BAUSTEINE[bs.typ].teile[auswahl.t].art;
+      if (Array.isArray(w) && w.length) { w.pop(); zeichne(); return; }
+      if (!leer(w) && art !== "richtung") { bs.felder[auswahl.t] = null; zeichne(); return; }
+      auswahl = { b: auswahl.b, ganz: true }; zeichne(); return;   // leeres Feld: erst den ganzen Baustein markieren
+    }
+    if (BAUSTEINE[bs.typ].start) befehl = [];
+    else {
+      befehl.splice(auswahl.b, 1);
+      // abhängige Bausteine mit entfernen
+      const typen = befehl.map(b => b.typ);
+      befehl = befehl.filter(b => !BAUSTEINE[b.typ].braucht || typen.includes(BAUSTEINE[b.typ].braucht));
+    }
+    auswahl = null; zeichne();
   }
 
-  // Antippen einer Lücke markiert sie komplett
-  function lueckeUnterCursor() {
-    const v = ta.value, p = ta.selectionStart;
-    if (ta.selectionEnd !== p) return;
-    const a = v.lastIndexOf("‹", p), b = v.indexOf("›", a);
-    if (a !== -1 && b !== -1 && a <= p && p <= b + 1 && !v.slice(a, b).includes("\n")) waehle(a, b + 1);
+  // ---------- Felder füllen ----------
+  function setze(wert) {
+    if (!auswahl || auswahl.ganz) return;
+    const bs = befehl[auswahl.b], teil = BAUSTEINE[bs.typ].teile[auswahl.t];
+    if (Array.isArray(bs.felder[auswahl.t])) {
+      if (wert === "*") bs.felder[auswahl.t] = ["*"];
+      else { bs.felder[auswahl.t] = bs.felder[auswahl.t].filter(x => x !== "*"); bs.felder[auswahl.t].push(wert); }
+      zeichne(); return;   // Listen bleiben markiert → weitere Spalten/Werte möglich
+    }
+    bs.felder[auswahl.t] = wert;
+    if (teil.art === "op" && /IS (NOT )?NULL/.test(wert)) bs.felder[auswahl.t + 1] = "";
+    else if (teil.art === "op" && bs.felder[auswahl.t + 1] === "") bs.felder[auswahl.t + 1] = null;
+    naechstesLeeresFeld();
+    zeichne();
   }
 
-  function fuelle(id, platzhalter, optionen) {
-    el(id).innerHTML = `<option value="">${platzhalter}</option>` + optionen;
+  function naechstesLeeresFeld() {
+    for (let b = 0; b < befehl.length; b++) {
+      const teile = BAUSTEINE[befehl[b].typ].teile;
+      for (let t = 0; t < teile.length; t++)
+        if (typeof teile[t] === "object" && leer(befehl[b].felder[t])) { auswahl = { b, t }; return; }
+    }
+    auswahl = null;
   }
 
-  function aktualisiere(neueDb) {
-    db = neueDb;
-    const tab = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'verine_%' ORDER BY name");
-    const tabellen = tab.length ? tab[0].values.map(v => v[0]) : [];
-    fuelle("bk-tabelle", "Tabelle ▾", tabellen.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join(""));
-    fuelle("bk-spalte", "Spalte ▾", tabellen.map(t => {
-      const sp = db.exec(`PRAGMA table_info("${t.replace(/"/g, '""')}")`)[0]?.values || [];
-      return `<optgroup label="${esc(t)}">${sp.map(c => `<option value="${esc(t)}|${esc(c[1])}">${esc(c[1])}</option>`).join("")}</optgroup>`;
-    }).join(""));
-    letzteSpalte = null;
-    fuelle("bk-wert", "Wert ▾ (erst Spalte wählen)", "");
+  function alsWert(text, immerText) {
+    const s = text.trim();
+    if (!immerText && /^-?\d+(\.\d+)?$/.test(s)) return s;
+    return "'" + s.replace(/'/g, "''") + "'";
   }
 
-  function fuelleWerte(tabelle, spalte) {
-    try {
-      const q = `SELECT DISTINCT "${spalte.replace(/"/g, '""')}" FROM "${tabelle.replace(/"/g, '""')}" WHERE "${spalte.replace(/"/g, '""')}" IS NOT NULL ORDER BY 1 LIMIT 60`;
-      const r = db.exec(q);
-      const werte = r.length ? r[0].values.map(v => v[0]) : [];
-      fuelle("bk-wert", `Wert aus „${esc(spalte)}“ ▾`, werte.map(w => {
-        const sql = typeof w === "number" ? String(w) : "'" + String(w).replace(/'/g, "''") + "'";
-        return `<option value="${esc(sql)}">${esc(String(w).slice(0, 40))}</option>`;
-      }).join(""));
-    } catch { fuelle("bk-wert", "Wert ▾", ""); }
+  // ---------- SQL erzeugen ----------
+  function sql(mitLuecken = false) {
+    return befehl.map(b => {
+      const teile = BAUSTEINE[b.typ].teile;
+      return teile.map((t, i) => {
+        if (typeof t === "string") return t;
+        const w = b.felder[i];
+        if (w === "") return null;               // z. B. Wert nach IS NULL
+        if (leer(w)) return mitLuecken ? "___" : null;
+        return Array.isArray(w) ? w.join(", ") : w;
+      }).filter(x => x !== null).join(" ").replace(/\( /g, "(").replace(/ \)/g, ")");
+    }).join("\n") + (befehl.length ? ";" : "");
+  }
+  const vollstaendig = () => befehl.length && befehl.every(b =>
+    BAUSTEINE[b.typ].teile.every((t, i) => typeof t === "string" || !leer(b.felder[i]) || b.felder[i] === ""));
+
+  // ---------- Anzeige ----------
+  function zeichne() {
+    const anz = $("anzeige");
+    if (!befehl.length) {
+      anz.innerHTML = `<span class="platzhalter">Tippe unten auf einen Baustein, z. B. <b>SELECT ___ FROM ___</b></span>`;
+    } else {
+      anz.innerHTML = befehl.map((b, bi) => {
+        const teile = BAUSTEINE[b.typ].teile;
+        const ganz = auswahl && auswahl.b === bi && auswahl.ganz;
+        return `<div class="zeile ${ganz ? "markiert" : ""}" data-b="${bi}">` + teile.map((t, ti) => {
+          if (typeof t === "string") return `<span class="kw" data-b="${bi}">${esc(t)}</span>`;
+          const w = b.felder[ti];
+          if (w === "") return "";
+          const an = auswahl && auswahl.b === bi && auswahl.t === ti;
+          const txt = leer(w) ? "___" : (Array.isArray(w) ? w.join(", ") : w);
+          return `<span class="feld f-${t.art} ${leer(w) ? "luecke" : ""} ${an ? "aktiv" : ""}" data-b="${bi}" data-t="${ti}">${esc(txt)}</span>`;
+        }).join(" ") + (bi === befehl.length - 1 ? `<span class="kw">;</span>` : "") + `</div>`;
+      }).join("");
+    }
+    anz.querySelectorAll(".feld").forEach(f => f.onclick = e => { e.stopPropagation(); auswahl = { b: +f.dataset.b, t: +f.dataset.t }; wartendeFunktion = null; zeichne(); });
+    anz.querySelectorAll(".kw[data-b]").forEach(k => k.onclick = e => { e.stopPropagation(); auswahl = { b: +k.dataset.b, ganz: true }; zeichne(); });
+    zeichneOptionen();
+    zeichneBausteine();
+    onAenderung();
   }
 
-  function init(textarea) {
-    ta = textarea;
-    ["select", "keyup", "click", "input", "blur", "focus"].forEach(e => ta.addEventListener(e, merke));
-    ta.addEventListener("click", () => { lueckeUnterCursor(); merke(); });
+  function knopf(text, wert, cls = "") { return `<button type="button" class="opt ${cls}" data-w="${esc(wert)}">${esc(text)}</button>`; }
 
-    fuelle("bk-vorlage", "Befehl wählen ▾", VORLAGEN.map((v, i) => `<option value="${i}">${esc(v.name)}</option>`).join(""));
-    fuelle("bk-vergleich", "Vergleich ▾", VERGLEICHE.map(([w, n]) => `<option value="${esc(w)}">${esc(n)}</option>`).join(""));
-    fuelle("bk-funktion", "Funktion ▾", FUNKTIONEN.map(([w, n]) => `<option value="${esc(w)}">${esc(n)}</option>`).join(""));
-    el("bk-woerter").innerHTML = SCHLUESSELWOERTER.map(w => `<button type="button" class="chip" data-w="${esc(w)}">${esc(w)}</button>`).join("");
-
-    // Bei Knöpfen den Fokus nicht verlieren (sonst springt der Cursor)
-    el("bk-woerter").addEventListener("mousedown", e => e.preventDefault());
-    el("bk-woerter").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) einsetzen(b.dataset.w); });
-
-    el("bk-vorlage").onchange = e => { const v = VORLAGEN[e.target.value]; e.target.value = ""; if (v) vorlage(v.sql); };
-    el("bk-tabelle").onchange = e => { const t = e.target.value; e.target.value = ""; if (t) einsetzen(t); };
-    el("bk-spalte").onchange = e => {
-      const v = e.target.value; e.target.value = ""; if (!v) return;
-      const [t, s] = v.split("|");
-      const mitTabelle = /\bJOIN\b/i.test(ta.value) || /tabelle1|tabelle2/.test(ta.value.slice(auswahl.start, auswahl.end));
-      einsetzen(mitTabelle ? `${t}.${s}` : s);
-      letzteSpalte = { t, s }; fuelleWerte(t, s);
+  function zeichneOptionen() {
+    const box = $("optionen");
+    if (!auswahl || auswahl.ganz) {
+      box.innerHTML = auswahl?.ganz ? `<div class="opt-titel">Baustein markiert – mit ⌫ löschen.</div>` : "";
+      box.hidden = !auswahl;
+      return;
+    }
+    box.hidden = false;
+    const bs = befehl[auswahl.b], teile = BAUSTEINE[bs.typ].teile, teil = teile[auswahl.t];
+    const imBefehl = tabellenImBefehl(), qual = mitJoin();
+    const spaltenKnoepfe = (alle = false) => {
+      const quellen = imBefehl.length && !alle ? imBefehl : tabellen();
+      return quellen.map(t => `<div class="opt-gruppe"><span>${esc(t)}</span>${spaltenVon(t).map(c => knopf(c, qual ? `${t}.${c}` : c, "c-spalte")).join("")}</div>`).join("");
     };
-    el("bk-vergleich").onchange = e => { const v = e.target.value; e.target.value = ""; if (v) einsetzen(v); };
-    el("bk-funktion").onchange = e => { const v = e.target.value; e.target.value = ""; if (v) einsetzen(v); };
-    el("bk-wert").onchange = e => { const v = e.target.value; e.target.value = ""; if (v) einsetzen(v); };
-    el("bk-luecke").onclick = () => { if (!naechsteLuecke()) alert("Keine Lücken ‹…› mehr im Befehl."); };
-    el("bk-zurueck").onclick = () => { if (verlauf.length) { ta.value = verlauf.pop(); merke(); } };
-    ["bk-luecke", "bk-zurueck"].forEach(id => el(id).addEventListener("mousedown", e => e.preventDefault()));
+    let html = `<div class="opt-titel">${FELD_TITEL[teil.art]}</div>`;
+
+    if (teil.art === "tabelle") {
+      html += tabellen().map(t => knopf(t, t, "c-tabelle")).join("");
+    } else if (teil.art === "spalten") {
+      if (wartendeFunktion) html += `<div class="opt-hinweis">${wartendeFunktion}( … ) – jetzt eine Spalte wählen:</div>` + spaltenKnoepfe();
+      else {
+        if (!teil.ohneStern) html += knopf("* (alle Spalten)", "*", "c-op");
+        html += spaltenKnoepfe();
+        if (!teil.ohneStern) html += `<div class="opt-gruppe"><span>Funktionen</span>${knopf("COUNT(*)", "COUNT(*)", "c-fn")}${FUNKTIONEN.map(f => `<button type="button" class="opt c-fn" data-fn="${f}">${f}( … )</button>`).join("")}</div>`;
+        if (bs.felder[auswahl.t].length) html += `<div class="opt-hinweis">Tippe weitere Spalten an, um sie hinzuzufügen. ⌫ entfernt die letzte.</div>`;
+      }
+    } else if (teil.art === "spalte") {
+      html += spaltenKnoepfe();
+    } else if (teil.art === "agg") {
+      if (wartendeFunktion) html += `<div class="opt-hinweis">${wartendeFunktion}( … ) – jetzt eine Spalte wählen:</div>` + spaltenKnoepfe();
+      else html += knopf("COUNT(*)", "COUNT(*)", "c-fn") + FUNKTIONEN.map(f => `<button type="button" class="opt c-fn" data-fn="${f}">${f}( … )</button>`).join("");
+    } else if (teil.art === "op") {
+      html += VERGLEICHE.map(v => knopf(v, v, "c-op")).join("");
+    } else if (teil.art === "richtung") {
+      html += knopf("ASC – aufsteigend", "ASC", "c-kw") + knopf("DESC – absteigend", "DESC", "c-kw");
+    } else if (teil.art === "zahl") {
+      html += `<div class="opt-eingabe"><input type="number" id="opt-in" inputmode="numeric" placeholder="z. B. 5" min="0"><button type="button" class="btn primary" id="opt-ok">Einsetzen</button></div>` +
+        [1, 3, 5, 10].map(n => knopf(String(n), String(n), "c-wert")).join("");
+    } else if (teil.art === "wert" || teil.art === "werte") {
+      const istLike = teil.art === "wert" && bs.felder[auswahl.t - 1] === "LIKE";
+      html += `<div class="opt-eingabe"><input type="text" id="opt-in" placeholder="${istLike ? "Muster, z. B. L%" : "Text oder Zahl eingeben"}" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button type="button" class="btn primary" id="opt-ok">Einsetzen</button></div>`;
+      if (istLike) html += `<div class="opt-hinweis">% steht für beliebig viele Zeichen, _ für genau ein Zeichen.</div>`;
+      // passende Werte der Spalte davor anbieten
+      let spalte = null;
+      if (teil.art === "wert" && teile[auswahl.t - 2]?.art === "spalte") spalte = bs.felder[auswahl.t - 2];
+      if (spalte && !istLike) {
+        const [t, c] = spalte.includes(".") ? spalte.split(".") : [imBefehl.find(t => spaltenVon(t).includes(spalte)) || imBefehl[0], spalte];
+        try {
+          const r = db.exec(`SELECT DISTINCT ${qn(c)} FROM ${qn(t)} WHERE ${qn(c)} IS NOT NULL ORDER BY 1 LIMIT 40`);
+          const werte = r.length ? r[0].values.map(v => v[0]) : [];
+          if (werte.length) html += `<div class="opt-gruppe"><span>Werte aus „${esc(c)}“</span>${werte.map(w =>
+            knopf(String(w).slice(0, 30), typeof w === "number" ? String(w) : "'" + String(w).replace(/'/g, "''") + "'", "c-wert")).join("")}</div>`;
+        } catch { }
+      }
+      if (teil.art === "werte" && bs.felder[auswahl.t].length) html += `<div class="opt-hinweis">Gib den nächsten Wert ein – in derselben Reihenfolge wie die Spalten. ⌫ entfernt den letzten.</div>`;
+    }
+    box.innerHTML = html;
+
+    box.querySelectorAll(".opt[data-w]").forEach(o => o.onclick = () => {
+      let w = o.dataset.w;
+      if (wartendeFunktion) { w = `${wartendeFunktion}(${w})`; wartendeFunktion = null; }
+      setze(w);
+    });
+    box.querySelectorAll(".opt[data-fn]").forEach(o => o.onclick = () => { wartendeFunktion = o.dataset.fn; zeichneOptionen(); });
+    const inp = $("opt-in");
+    if (inp) {
+      const ok = () => {
+        if (!inp.value.trim()) return;
+        const like = bs.felder[auswahl.t - 1] === "LIKE";
+        setze(teil.art === "zahl" ? String(parseInt(inp.value, 10) || 0) : alsWert(inp.value, like));
+      };
+      $("opt-ok").onclick = ok;
+      inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); ok(); } };
+    }
   }
 
-  return { init, aktualisiere, hatLuecken: () => PH.test(ta.value), sichern };
+  function zeichneBausteine() {
+    const frei = new Set(verfuegbar());
+    const reihenfolge = befehl.length ? ["join", "where", "and", "or", "groupby", "having", "orderby", "limit"] : ["select", "insert", "update", "delete"];
+    $("bausteine").innerHTML = reihenfolge.map(k => {
+      const teile = BAUSTEINE[k].teile.map(t => typeof t === "string" ? `<b>${esc(t)}</b>` : `<i>___</i>`).join(" ");
+      return `<button type="button" class="baustein ${frei.has(k) ? "" : "aus"}" data-k="${k}" ${frei.has(k) ? "" : "disabled"}>${teile}</button>`;
+    }).join("");
+    $("bausteine").querySelectorAll(".baustein:not(.aus)").forEach(b => b.onclick = () => fuegeEin(b.dataset.k));
+  }
+
+  // ---------- öffentliche Schnittstelle ----------
+  return {
+    init(cb) { onAenderung = cb || onAenderung; zeichne(); },
+    setzeDb(neueDb) { db = neueDb; zeichne(); },
+    leeren() { befehl = []; auswahl = null; wartendeFunktion = null; zeichne(); },
+    loeschen,
+    sql,
+    vollstaendig,
+    istLeer: () => !befehl.length,
+  };
 })();
