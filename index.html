@@ -2,884 +2,144 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>SQL-Labor</title>
-<style>
-  :root {
-    --bg: #f4f6f9; --panel: #ffffff; --text: #1d2433; --muted: #667085; --line: #e3e7ee;
-    --accent: #1f6feb; --accent-weak: #e8f0fe; --ok: #1a7f37; --ok-weak: #e6f4ea; --err: #c4320a; --err-weak: #fdeceb;
-    --code: #0f1729; --radius: 10px;
-    --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, "Liberation Mono", monospace;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; }
-  body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--text); background: var(--bg); }
-  button, select, input, textarea { font: inherit; color: inherit; }
-  code { font-family: var(--mono); font-size: .92em; background: #eef1f6; padding: 1px 5px; border-radius: 4px; }
-
-  header { display: flex; align-items: center; gap: 14px; padding: 10px 18px; background: var(--code); color: #fff; flex-wrap: wrap; }
-  .logo { font-weight: 800; font-size: 19px; letter-spacing: -.3px; margin-right: 6px; }
-  .logo span { color: #6ea8ff; }
-  header label { font-size: 13px; color: #aab4c8; }
-  header select { background: #1c2740; color: #fff; border: 1px solid #33415f; border-radius: 8px; padding: 6px 10px; }
-  .hbtn { background: #1c2740; color: #fff; border: 1px solid #33415f; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
-  .hbtn:hover { background: #26345a; }
-  .spacer { flex: 1; }
-
-  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr) 390px; gap: 14px; padding: 14px; height: calc(100vh - 54px); }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: auto; }
-  .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0; padding: 14px 16px 8px; }
-
-  /* Tabellen-Liste */
-  #dbinfo { padding: 0 16px 12px; color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--line); }
-  .tbl { border-bottom: 1px solid var(--line); }
-  .tbl summary { list-style: none; cursor: pointer; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
-  .tbl summary::-webkit-details-marker { display: none; }
-  .tbl summary::before { content: "▸"; color: var(--muted); margin-right: 8px; transition: transform .15s; }
-  .tbl[open] summary::before { transform: rotate(90deg); }
-  .tbl summary .n { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: auto; }
-  .tbl ul { list-style: none; margin: 0; padding: 0 16px 10px 34px; font-family: var(--mono); font-size: 13px; }
-  .tbl li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
-  .tbl li .t { color: var(--muted); font-size: 11px; }
-  .tbl li.pk .c::after { content: " 🔑"; font-size: 11px; }
-  .tbl .show { margin: 0 16px 12px 34px; font-size: 12px; padding: 4px 10px; border: 1px solid var(--line); background: #fff; border-radius: 6px; cursor: pointer; }
-  .tbl .show:hover { border-color: var(--accent); color: var(--accent); }
-
-  /* Editor */
-  .work { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
-  .editor { display: flex; flex-direction: column; padding: 0; overflow: hidden; flex: none; }
-  #sql { width: 100%; min-height: 150px; height: 170px; resize: vertical; border: 0; outline: none; padding: 14px 16px;
-         font: 15px/1.55 var(--mono); background: #fbfcfe; color: var(--code); tab-size: 2; }
-  .bar { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--line); flex-wrap: wrap; }
-  .btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-weight: 600; }
-  .btn:hover { border-color: #b9c2d0; }
-  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .btn.primary:hover { background: #185bc4; }
-  .btn:disabled { opacity: .5; cursor: default; }
-  .btn:focus-visible, select:focus-visible, .hbtn:focus-visible { outline: 3px solid #9ec2ff; outline-offset: 1px; }
-  .hint { color: var(--muted); font-size: 13px; margin-left: auto; }
-
-  .result { flex: 1; min-height: 160px; display: flex; flex-direction: column; }
-  #msg { padding: 10px 16px; border-bottom: 1px solid var(--line); font-size: 14px; }
-  #msg.ok { background: var(--ok-weak); color: var(--ok); }
-  #msg.err { background: var(--err-weak); color: var(--err); }
-  #msg .orig { display: block; font-family: var(--mono); font-size: 12px; opacity: .75; margin-top: 2px; }
-  #out { overflow: auto; flex: 1; }
-  table.res { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 14px; }
-  table.res th { position: sticky; top: 0; background: #f0f3f8; text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-weight: 600; white-space: nowrap; }
-  table.res td { padding: 6px 12px; border-bottom: 1px solid #eef1f5; white-space: nowrap; max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
-  table.res tr:nth-child(even) td { background: #fafbfd; }
-  table.res td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  .null { color: #9aa3b2; font-style: italic; }
-  .setlabel { padding: 8px 16px; font-size: 12px; color: var(--muted); background: #f8f9fb; border-bottom: 1px solid var(--line); }
-  .empty { padding: 40px 16px; text-align: center; color: var(--muted); }
-
-  /* Rechte Spalte */
-  .tabs { display: flex; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; z-index: 1; }
-  .tabs button { flex: 1; border: 0; background: none; padding: 12px; cursor: pointer; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; }
-  .tabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
-  .pane { padding: 14px 16px 24px; }
-  .story { background: #fff8e6; border: 1px solid #f3dfa8; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; font-size: 14px; }
-  .progress { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
-  .progress .track { flex: 1; height: 6px; background: #edf0f5; border-radius: 3px; overflow: hidden; }
-  .progress .track div { height: 100%; background: var(--ok); transition: width .3s; }
-
-  .task { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; }
-  .task > button.head { width: 100%; display: flex; gap: 10px; align-items: center; text-align: left; background: none; border: 0; padding: 10px 12px; cursor: pointer; }
-  .task .nr { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #edf0f5; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--muted); }
-  .task.done .nr { background: var(--ok); color: #fff; }
-  .task.done .nr::after { content: "✓"; } .task.done .nr span { display: none; }
-  .task .tt { font-weight: 600; }
-  .task.open { border-color: #b8ccf3; box-shadow: 0 1px 0 #b8ccf3; }
-  .task .body { display: none; padding: 0 12px 12px 46px; }
-  .task.open .body { display: block; }
-  .task .body p { margin: 0 0 10px; }
-  .task .acts { display: flex; gap: 6px; flex-wrap: wrap; }
-  .task .acts .btn { padding: 6px 10px; font-size: 13px; }
-  .task .fb { margin-top: 10px; padding: 8px 10px; border-radius: 6px; font-size: 14px; display: none; }
-  .task .fb.ok { display: block; background: var(--ok-weak); color: var(--ok); }
-  .task .fb.err { display: block; background: var(--err-weak); color: var(--err); }
-  .task .fb.info { display: block; background: var(--accent-weak); color: #1849a9; }
-  .task pre, .cmd pre { margin: 8px 0 0; padding: 8px 10px; background: #f4f6fa; border-radius: 6px; font: 13px/1.5 var(--mono); white-space: pre-wrap; }
-  .task input[type=text] { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 8px; }
-
-  .grp { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 18px 0 8px; }
-  .grp:first-child { margin-top: 0; }
-  .cmd { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
-  .cmd b { font-family: var(--mono); font-size: 14px; }
-  .cmd p { margin: 4px 0 0; color: #3b4558; font-size: 14px; }
-  .cmd .btn { margin-top: 8px; padding: 5px 10px; font-size: 13px; }
-
-  #loading { position: fixed; inset: 0; background: rgba(244,246,249,.92); display: grid; place-items: center; z-index: 10; font-size: 16px; color: var(--muted); text-align: center; padding: 20px; }
-  #loading.hide { display: none; }
-
-  @media (max-width: 1180px) {
-    .layout { grid-template-columns: 220px minmax(0, 1fr); height: auto; }
-    .side { grid-column: 1 / -1; max-height: none; }
-  }
-  @media (max-width: 760px) {
-    .layout { grid-template-columns: 1fr; padding: 10px; }
-    .schema { max-height: 260px; }
-    .hint { display: none; }
-  }
-</style>
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
-<header>
-  <div class="logo">SQL<span>-Labor</span></div>
-  <label for="dbsel">Datenbank</label>
-  <select id="dbsel" aria-label="Datenbank auswählen"></select>
-  <button class="hbtn" id="b-reset" title="Alle Änderungen an dieser Datenbank verwerfen">↺ Zurücksetzen</button>
-  <button class="hbtn" id="b-open" title="Eigene SQLite-Datei (.db) öffnen">📂 Datenbank öffnen</button>
-  <input type="file" id="file" accept=".db,.sqlite,.sqlite3,.db3" hidden>
-  <div class="spacer"></div>
+
+<header class="top">
+  <a class="logo" href="#home">SQL<span>-Labor</span></a>
+  <nav class="nav" aria-label="Hauptmenü">
+    <a href="#home" data-seite="home">Home</a>
+    <a href="#editor" data-seite="editor">Editor</a>
+    <a href="#datenbanken" data-seite="datenbanken">Datenbanken</a>
+  </nav>
 </header>
 
-<div class="layout">
-  <aside class="panel schema">
-    <h2>Tabellen</h2>
-    <div id="dbinfo"></div>
-    <div id="tables"></div>
-  </aside>
-
-  <section class="work">
-    <div class="panel editor">
-      <textarea id="sql" spellcheck="false" aria-label="SQL-Eingabe" placeholder="Schreibe hier deinen SQL-Befehl, z. B.  SELECT * FROM tier;"></textarea>
-      <div class="bar">
-        <button class="btn primary" id="b-run">▶ Ausführen</button>
-        <button class="btn" id="b-clear">Leeren</button>
-        <span class="hint">Strg + Enter führt aus</span>
-      </div>
-    </div>
-    <div class="panel result">
-      <div id="msg" hidden></div>
-      <div id="out"><div class="empty">Hier erscheint das Ergebnis deiner Abfrage.</div></div>
+<!-- ============================ HOME ============================ -->
+<main id="seite-home" class="seite">
+  <section class="hero">
+    <h1>SQL lernen – <span>direkt im Browser.</span></h1>
+    <p>Wähle eine Datenbank, schreibe SQL-Befehle selbst oder setze sie mit dem Baukasten zusammen und löse Aufgaben, die sofort geprüft werden.</p>
+    <div class="hero-btns">
+      <a class="btn primary gross" href="#editor">Zum Editor</a>
+      <a class="btn gross" href="#datenbanken">Datenbanken ansehen</a>
     </div>
   </section>
 
-  <aside class="panel side">
-    <div class="tabs" role="tablist">
-      <button class="on" data-tab="aufgaben" role="tab">Aufgaben</button>
-      <button data-tab="befehle" role="tab">Befehle</button>
-    </div>
-    <div class="pane" id="p-aufgaben"></div>
-    <div class="pane" id="p-befehle" hidden></div>
-  </aside>
-</div>
+  <section class="karten3">
+    <a class="karte link" href="#editor">
+      <div class="k-icon">⌨️</div>
+      <h3>Editor</h3>
+      <p>SQL eintippen oder mit Dropdowns zusammenklicken, ausführen und das Ergebnis als Tabelle sehen.</p>
+    </a>
+    <a class="karte link" href="#datenbanken">
+      <div class="k-icon">🗂️</div>
+      <h3>Datenbanken</h3>
+      <p>Alle Datenbanken mit ihren Tabellen und Spalten durchsuchen. Auch eigene .db-Dateien lassen sich öffnen.</p>
+    </a>
+    <a class="karte link" href="#" data-oeffne="krimi">
+      <div class="k-icon">🔍</div>
+      <h3>Kriminalfall</h3>
+      <p>Der Schulpokal ist verschwunden! Finde den Täter Schritt für Schritt mit SQL.</p>
+    </a>
+  </section>
+
+  <section class="block">
+    <h2>So funktioniert’s</h2>
+    <ol class="schritte">
+      <li><b>Datenbank wählen</b><span>oben im Editor oder auf der Seite „Datenbanken“</span></li>
+      <li><b>Befehl schreiben</b><span>selbst tippen oder unter „Befehl wählen“ eine Vorlage nehmen und die Lücken ‹…› per Dropdown füllen</span></li>
+      <li><b>Ausführen</b><span>mit dem Knopf ▶ oder Strg + Enter</span></li>
+      <li><b>Aufgabe prüfen</b><span>rechts bei „Aufgaben“ auf „Lösung prüfen“ tippen</span></li>
+    </ol>
+  </section>
+
+  <section class="block">
+    <h2>Datenbanken</h2>
+    <div id="home-dbs" class="chips-gross"></div>
+  </section>
+</main>
+
+<!-- ============================ EDITOR ============================ -->
+<main id="seite-editor" class="seite" hidden>
+  <div class="editor-kopf">
+    <label class="dbwahl">
+      <span>Datenbank</span>
+      <select id="dbsel" aria-label="Datenbank auswählen"></select>
+    </label>
+    <button class="btn" id="b-reset" title="Alle Änderungen an dieser Datenbank verwerfen">↺ Zurücksetzen</button>
+  </div>
+
+  <div class="editor-grid">
+    <section class="arbeit">
+      <div class="panel">
+        <div class="baukasten" aria-label="Baukasten">
+          <div class="bk-reihe">
+            <select id="bk-vorlage" class="bk-sel wichtig" aria-label="Befehl wählen"></select>
+            <select id="bk-tabelle" class="bk-sel" aria-label="Tabelle einsetzen"></select>
+            <select id="bk-spalte" class="bk-sel" aria-label="Spalte einsetzen"></select>
+            <select id="bk-vergleich" class="bk-sel" aria-label="Vergleich einsetzen"></select>
+            <select id="bk-funktion" class="bk-sel" aria-label="Funktion einsetzen"></select>
+            <select id="bk-wert" class="bk-sel" aria-label="Wert einsetzen"></select>
+          </div>
+          <div class="bk-reihe scroll" id="bk-woerter"></div>
+        </div>
+        <textarea id="sql" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off"
+          aria-label="SQL-Eingabe" placeholder="Schreibe hier deinen SQL-Befehl – oder wähle oben „Befehl wählen“."></textarea>
+        <div class="leiste">
+          <button class="btn primary" id="b-run">▶ Ausführen</button>
+          <button class="btn" id="bk-luecke" title="Nächste Lücke ‹…› markieren">⇥ Nächste Lücke</button>
+          <button class="btn" id="bk-zurueck" title="Letzte Einfügung rückgängig">↶ Rückgängig</button>
+          <button class="btn" id="b-clear">Leeren</button>
+          <span class="hinweis">Strg + Enter führt aus</span>
+        </div>
+      </div>
+
+      <div class="panel ergebnis">
+        <div id="msg" hidden></div>
+        <div id="out"><div class="leer">Hier erscheint das Ergebnis deiner Abfrage.</div></div>
+      </div>
+    </section>
+
+    <aside class="panel seite-rechts">
+      <div class="tabs" role="tablist">
+        <button class="on" data-tab="aufgaben" role="tab">Aufgaben</button>
+        <button data-tab="tabellen" role="tab">Tabellen</button>
+        <button data-tab="befehle" role="tab">Befehle</button>
+      </div>
+      <div class="pane" id="p-aufgaben"></div>
+      <div class="pane" id="p-tabellen" hidden></div>
+      <div class="pane" id="p-befehle" hidden></div>
+    </aside>
+  </div>
+</main>
+
+<!-- ========================= DATENBANKEN ========================= -->
+<main id="seite-datenbanken" class="seite" hidden>
+  <div class="db-kopf">
+    <h1>Datenbanken</h1>
+    <input type="search" id="suche" placeholder="Suchen: Datenbank, Tabelle, Spalte oder Aufgabe …" aria-label="Datenbanken durchsuchen">
+  </div>
+  <div id="db-liste" class="db-liste"></div>
+
+  <div class="karte eigene">
+    <h3>📂 Eigene Datenbank öffnen</h3>
+    <p>Öffne eine SQLite-Datei (.db), z. B. eine Datenbank aus SQLverine oder aus dem Schulbuch. Die Datei wird nur in deinem Browser geöffnet und nirgendwo hochgeladen.</p>
+    <button class="btn primary" id="b-open">Datei auswählen</button>
+    <input type="file" id="file" accept=".db,.sqlite,.sqlite3,.db3" hidden>
+  </div>
+</main>
 
 <div id="loading">SQL-Labor wird geladen …</div>
 
-<script>
-// =====================================================================
-//  DATENBANKEN UND AUFGABEN
-//  Hier können eigene Aufgaben ergänzt werden. Jede Aufgabe braucht:
-//    titel, text, loesung (SQL)  – optional: tipp, sortiert (true, wenn
-//    die Reihenfolge zählt), pruefung (SQL, nur für INSERT/UPDATE/DELETE:
-//    diese Abfrage wird nach der Schüler-Lösung ausgeführt und verglichen)
-// =====================================================================
-
-const DATENBANKEN = {
-
-  // ------------------------------------------------------------------
-  //  Die Zoo-Datenbank wird aus der Datei "Zoo.db" geladen, die neben
-  //  index.html liegen muss. Fehlt sie, wird diese Datenbank ausgeblendet.
-  zoo: {
-    name: "Zoo",
-    datei: "Zoo.db",
-    beschreibung: "Tiere, Gehege und Tierpaten eines Zoos.",
-    aufgaben: [
-      { titel: "Alle Gehege", text: "Zeige alle Daten der Tabelle <code>gehege</code>.",
-        tipp: "SELECT * FROM tabelle;", loesung: "SELECT * FROM gehege;" },
-      { titel: "Name und Tierart", text: "Zeige <b>Name</b> und <b>Tierart</b> aller Tiere.",
-        tipp: "Spalten mit Komma trennen.", loesung: "SELECT name, tierart FROM tier;" },
-      { titel: "Elefanten", text: "Zeige alle Daten aller <b>Elefanten</b>.",
-        tipp: "WHERE tierart = 'Elefant'", loesung: "SELECT * FROM tier WHERE tierart = 'Elefant';" },
-      { titel: "Schwergewichte", text: "Welche Tiere wiegen <b>mehr als 1000 kg</b>? Zeige <b>Name</b>, <b>Tierart</b> und <b>Gewicht</b>.",
-        tipp: "WHERE gewicht > 1000", loesung: "SELECT name, tierart, gewicht FROM tier WHERE gewicht > 1000;" },
-      { titel: "Große Gehege zuerst", text: "Zeige <b>Name</b> und <b>Größe</b> aller Gehege, das größte zuerst. Bei gleicher Größe alphabetisch nach Name.", sortiert: true,
-        tipp: "ORDER BY groesse DESC, name", loesung: "SELECT name, groesse FROM gehege ORDER BY groesse DESC, name;" },
-      { titel: "Tiere pro Art", text: "Wie viele Tiere gibt es von jeder Tierart? Zeige <b>Tierart</b> und <b>Anzahl</b>.",
-        tipp: "COUNT(*) und GROUP BY tierart", loesung: "SELECT tierart, COUNT(*) FROM tier GROUP BY tierart;" },
-      { titel: "Pandas wiegen", text: "Wie schwer ist ein <b>Panda</b> im Durchschnitt? Zeige nur den Durchschnitt.",
-        tipp: "AVG(gewicht) mit WHERE tierart = 'Panda'", loesung: "SELECT AVG(gewicht) FROM tier WHERE tierart = 'Panda';" },
-      { titel: "Bewohner der Tundra", text: "Wie viele Tiere leben im Gehege <b>Tundra</b>? Zeige nur die Anzahl.",
-        tipp: "Verbinde tier und gehege über tier.gehege_id = gehege.id",
-        loesung: "SELECT COUNT(*) FROM tier JOIN gehege ON tier.gehege_id = gehege.id WHERE gehege.name = 'Tundra';" },
-      { titel: "Paten und ihre Tiere", text: "Zeige den <b>Namen jedes Paten</b> und den <b>Namen seines Tieres</b>.",
-        tipp: "JOIN tier ON pate.tier_id = tier.id",
-        loesung: "SELECT pate.name, tier.name FROM pate JOIN tier ON pate.tier_id = tier.id;" },
-    ],
-  },
-
-  // ------------------------------------------------------------------
-  schule: {
-    name: "Schule",
-    beschreibung: "Schüler, Lehrkräfte, AGs und wer welche AG belegt.",
-    seed: `
-CREATE TABLE lehrer (
-  id INTEGER PRIMARY KEY,
-  name TEXT NOT NULL,
-  fach TEXT
-);
-INSERT INTO lehrer VALUES
- (1,'Frau Becker','Mathematik'),(2,'Herr Yilmaz','Informatik'),(3,'Frau Schulz','Deutsch'),
- (4,'Herr Wagner','Sport'),(5,'Frau Nowak','Englisch'),(6,'Herr Fischer','Biologie');
-
-CREATE TABLE schueler (
-  id INTEGER PRIMARY KEY,
-  vorname TEXT NOT NULL,
-  nachname TEXT NOT NULL,
-  klasse TEXT,
-  geburtsjahr INTEGER,
-  wohnort TEXT
-);
-INSERT INTO schueler VALUES
- (1,'Lena','Schmidt','10a',2010,'Mühlheim'),
- (2,'Ben','Krüger','10a',2010,'Bergdorf'),
- (3,'Lukas','Wolf','10a',2009,'Neustadt'),
- (4,'Emma','Braun','10a',2010,'Mühlheim'),
- (5,'Noah','Zimmermann','10b',2010,'Talheim'),
- (6,'Hannah','Richter','10b',2009,'Neustadt'),
- (7,'Leon','Hartmann','10b',2010,NULL),
- (8,'Sophie','Lange','10b',2010,'Bergdorf'),
- (9,'Paul','Werner','9a',2011,'Mühlheim'),
- (10,'Lea','Schuster','9a',2011,'Talheim'),
- (11,'Finn','Koch','9a',2012,'Neustadt'),
- (12,'Clara','Bauer','9a',2011,'Bergdorf'),
- (13,'Elias','Meyer','9a',2011,'Mühlheim'),
- (14,'Marie','Klein','9b',2011,'Neustadt'),
- (15,'Jonas','Vogel','9b',2012,'Talheim'),
- (16,'Laura','Peters','9b',2011,'Mühlheim'),
- (17,'Felix','Engel','9b',2011,NULL),
- (18,'Ida','Roth','9b',2012,'Bergdorf'),
- (19,'Luis','Frank','10a',2009,'Talheim'),
- (20,'Amelie','Busch','10b',2010,'Mühlheim');
-
-CREATE TABLE kurse (
-  id INTEGER PRIMARY KEY,
-  titel TEXT NOT NULL,
-  lehrer_id INTEGER REFERENCES lehrer(id),
-  raum TEXT
-);
-INSERT INTO kurse VALUES
- (1,'Robotik AG',2,'R101'),(2,'Theater AG',3,'Aula'),(3,'Fußball AG',4,'Sporthalle'),
- (4,'Mathe-Olympiade',1,'R204'),(5,'Englisch Drama Club',5,'R110'),(6,'Schulgarten',6,'Garten'),
- (7,'Programmieren mit Python',2,'R101');
-
-CREATE TABLE belegung (
-  schueler_id INTEGER REFERENCES schueler(id),
-  kurs_id INTEGER REFERENCES kurse(id),
-  note INTEGER,
-  PRIMARY KEY (schueler_id, kurs_id)
-);
-INSERT INTO belegung VALUES
- (1,1,2),(1,4,1),(2,3,3),(2,1,2),(3,1,1),(3,7,2),(4,2,2),(4,5,1),(5,3,2),(6,2,3),
- (6,6,2),(7,3,4),(8,5,2),(9,1,3),(9,7,2),(10,2,1),(11,3,3),(11,6,2),(12,4,2),(13,1,4),
- (13,3,3),(14,5,2),(14,2,2),(15,7,1),(16,6,3),(18,2,2),(19,4,3),(19,1,2),(20,5,1),(20,6,2);
-`,
-    aufgaben: [
-      { titel: "Alles anzeigen", text: "Zeige alle Daten der Tabelle <code>schueler</code>.",
-        tipp: "SELECT * FROM tabelle;", loesung: "SELECT * FROM schueler;" },
-      { titel: "Bestimmte Spalten", text: "Zeige nur <b>Vorname</b> und <b>Nachname</b> aller Schüler.",
-        tipp: "Schreibe die Spalten mit Komma getrennt hinter SELECT.", loesung: "SELECT vorname, nachname FROM schueler;" },
-      { titel: "Filtern mit WHERE", text: "Zeige alle Daten der Schüler aus der Klasse <b>10a</b>.",
-        tipp: "Text steht in einfachen Anführungszeichen: WHERE klasse = '10a'", loesung: "SELECT * FROM schueler WHERE klasse = '10a';" },
-      { titel: "Vergleichen", text: "Zeige alle Daten der Schüler, die <b>vor 2010</b> geboren sind.",
-        tipp: "Mit < kannst du Zahlen vergleichen.", loesung: "SELECT * FROM schueler WHERE geburtsjahr < 2010;" },
-      { titel: "Muster mit LIKE", text: "Zeige alle Daten der Schüler, deren Vorname mit <b>L</b> beginnt.",
-        tipp: "Das Prozentzeichen % steht für beliebig viele Zeichen: LIKE 'L%'", loesung: "SELECT * FROM schueler WHERE vorname LIKE 'L%';" },
-      { titel: "Leere Felder", text: "Bei welchen Schülern fehlt der Wohnort? Zeige alle Daten dieser Schüler.",
-        tipp: "Leere Felder findest du nicht mit =, sondern mit IS NULL.", loesung: "SELECT * FROM schueler WHERE wohnort IS NULL;" },
-      { titel: "Sortieren", text: "Zeige alle Daten der Schüler, <b>alphabetisch nach Nachname</b> sortiert.", sortiert: true,
-        tipp: "ORDER BY spalte sortiert aufsteigend, mit DESC absteigend.", loesung: "SELECT * FROM schueler ORDER BY nachname;" },
-      { titel: "Zählen pro Gruppe", text: "Wie viele Schüler gibt es in jeder Klasse? Zeige <b>Klasse</b> und <b>Anzahl</b>.",
-        tipp: "COUNT(*) zählt, GROUP BY klasse bildet Gruppen.", loesung: "SELECT klasse, COUNT(*) FROM schueler GROUP BY klasse;" },
-      { titel: "Durchschnitt", text: "Wie ist die Durchschnittsnote in jedem Kurs? Zeige <b>kurs_id</b> und die <b>Durchschnittsnote</b>.",
-        tipp: "AVG(note) berechnet den Durchschnitt. Gruppiere nach kurs_id.", loesung: "SELECT kurs_id, AVG(note) FROM belegung GROUP BY kurs_id;" },
-      { titel: "Tabellen verbinden", text: "Welche Kurse unterrichtet <b>Herr Yilmaz</b>? Zeige nur den <b>Titel</b> der Kurse.",
-        tipp: "Verbinde kurse und lehrer mit JOIN … ON kurse.lehrer_id = lehrer.id",
-        loesung: "SELECT kurse.titel FROM kurse JOIN lehrer ON kurse.lehrer_id = lehrer.id WHERE lehrer.name = 'Herr Yilmaz';" },
-      { titel: "Drei Tabellen", text: "Wer ist in der <b>Robotik AG</b>? Zeige <b>Vorname</b> und <b>Nachname</b>.",
-        tipp: "Du brauchst schueler, belegung und kurse – also zwei JOINs.",
-        loesung: "SELECT schueler.vorname, schueler.nachname FROM schueler JOIN belegung ON schueler.id = belegung.schueler_id JOIN kurse ON belegung.kurs_id = kurse.id WHERE kurse.titel = 'Robotik AG';" },
-      { titel: "Datensatz einfügen", text: "Neu an der Schule: <b>Mia Hoffmann</b>, Klasse <b>9b</b>, geboren <b>2011</b>, wohnt in <b>Neustadt</b>. Füge sie in die Tabelle <code>schueler</code> ein.",
-        tipp: "INSERT INTO schueler (vorname, nachname, klasse, geburtsjahr, wohnort) VALUES (...);",
-        loesung: "INSERT INTO schueler (vorname, nachname, klasse, geburtsjahr, wohnort) VALUES ('Mia', 'Hoffmann', '9b', 2011, 'Neustadt');",
-        pruefung: "SELECT vorname, nachname, klasse, geburtsjahr, wohnort FROM schueler ORDER BY id;" },
-      { titel: "Daten ändern", text: "<b>Ben Krüger</b> (id 2) ist nach <b>Talheim</b> umgezogen. Ändere seinen Wohnort.",
-        tipp: "UPDATE schueler SET spalte = wert WHERE id = …;  – das WHERE nicht vergessen!",
-        loesung: "UPDATE schueler SET wohnort = 'Talheim' WHERE id = 2;", pruefung: "SELECT id, wohnort FROM schueler ORDER BY id;" },
-      { titel: "Daten löschen", text: "Der Kurs <b>Schulgarten</b> findet nicht mehr statt. Lösche ihn aus der Tabelle <code>kurse</code>.",
-        tipp: "DELETE FROM kurse WHERE …;", loesung: "DELETE FROM kurse WHERE titel = 'Schulgarten';", pruefung: "SELECT * FROM kurse ORDER BY id;" },
-    ],
-  },
-
-  // ------------------------------------------------------------------
-  kino: {
-    name: "Kino",
-    beschreibung: "Filme, Regisseure und Vorstellungen eines Kinos (ausgedachte Daten).",
-    seed: `
-CREATE TABLE regie (
-  id INTEGER PRIMARY KEY,
-  name TEXT NOT NULL,
-  land TEXT
-);
-INSERT INTO regie VALUES
- (1,'Anna Lindqvist','Schweden'),(2,'Marco Bellini','Italien'),(3,'Jana Hofer','Deutschland'),
- (4,'Sam Okafor','USA'),(5,'Yuki Tanaka','Japan'),(6,'Peter Brandl','Deutschland');
-
-CREATE TABLE filme (
-  id INTEGER PRIMARY KEY,
-  titel TEXT NOT NULL,
-  jahr INTEGER,
-  genre TEXT,
-  dauer INTEGER,
-  fsk INTEGER,
-  regie_id INTEGER REFERENCES regie(id)
-);
-INSERT INTO filme VALUES
- (1,'Die letzte Welle',2019,'Drama',118,12,1),
- (2,'Pizza für alle',2021,'Komödie',95,0,2),
- (3,'Sternenstaub',2022,'Science-Fiction',142,12,4),
- (4,'Der Fuchs im Schnee',2018,'Animation',88,0,5),
- (5,'Nachtzug nach Prag',2020,'Thriller',124,16,3),
- (6,'Opa macht Urlaub',2023,'Komödie',101,6,6),
- (7,'Code Rot',2021,'Thriller',110,16,4),
- (8,'Die Insel der Drachen',2023,'Animation',96,6,5),
- (9,'Sommer am See',2017,'Drama',104,6,3),
- (10,'Robo-Freunde',2024,'Animation',92,0,4),
- (11,'Chaos im Klassenzimmer',2022,'Komödie',98,6,6),
- (12,'Die Mauer des Schweigens',2016,'Drama',131,12,3),
- (13,'Galaxis 3000',2024,'Science-Fiction',155,12,4),
- (14,'Verloren in Venedig',2019,'Komödie',106,0,2),
- (15,'Schatten der Stadt',2023,'Thriller',117,16,1),
- (16,'Mein Freund, der Roboter',2020,'Science-Fiction',99,6,5),
- (17,'Familie Fröhlich',2024,'Komödie',93,0,6),
- (18,'Das Erbe',2021,'Drama',127,12,1);
-
-CREATE TABLE vorstellungen (
-  id INTEGER PRIMARY KEY,
-  film_id INTEGER REFERENCES filme(id),
-  datum TEXT,
-  saal TEXT,
-  besucher INTEGER
-);
-INSERT INTO vorstellungen VALUES
- (1,3,'2026-12-11','Saal 1',120),(2,3,'2026-12-12','Saal 1',145),(3,10,'2026-12-12','Saal 2',88),
- (4,10,'2026-12-13','Saal 2',95),(5,17,'2026-12-12','Saal 3',60),(6,13,'2026-12-12','Saal 1',150),
- (7,13,'2026-12-13','Saal 1',138),(8,6,'2026-12-11','Saal 3',42),(9,8,'2026-12-13','Saal 2',77),
- (10,15,'2026-12-12','Saal 3',55),(11,2,'2026-12-11','Saal 2',30),(12,11,'2026-12-13','Saal 3',64),
- (13,13,'2026-12-14','Saal 1',97),(14,10,'2026-12-14','Saal 2',51),(15,5,'2026-12-11','Saal 3',38);
-`,
-    aufgaben: [
-      { titel: "Komödien", text: "Zeige alle Daten der Filme aus dem Genre <b>Komödie</b>.",
-        tipp: "WHERE genre = 'Komödie'", loesung: "SELECT * FROM filme WHERE genre = 'Komödie';" },
-      { titel: "Für Kinder", text: "Welche Filme sind <b>ab 0 oder ab 6</b> freigegeben? Zeige <b>Titel</b> und <b>FSK</b>.",
-        tipp: "fsk <= 6  oder  fsk IN (0, 6)", loesung: "SELECT titel, fsk FROM filme WHERE fsk <= 6;" },
-      { titel: "Die längsten Filme", text: "Zeige <b>Titel</b> und <b>Dauer</b> der <b>3 längsten</b> Filme, der längste zuerst.", sortiert: true,
-        tipp: "ORDER BY dauer DESC LIMIT 3", loesung: "SELECT titel, dauer FROM filme ORDER BY dauer DESC LIMIT 3;" },
-      { titel: "Filme pro Genre", text: "Wie viele Filme gibt es pro Genre? Zeige <b>Genre</b> und <b>Anzahl</b>.",
-        tipp: "COUNT(*) und GROUP BY genre", loesung: "SELECT genre, COUNT(*) FROM filme GROUP BY genre;" },
-      { titel: "Beliebte Genres", text: "Welche Genres haben <b>mehr als 3</b> Filme? Zeige <b>Genre</b> und <b>Anzahl</b>.",
-        tipp: "Bedingungen für Gruppen stehen in HAVING, nicht in WHERE.", loesung: "SELECT genre, COUNT(*) FROM filme GROUP BY genre HAVING COUNT(*) > 3;" },
-      { titel: "Deutsche Regie", text: "Zeige den <b>Titel</b> aller Filme, deren Regisseur aus <b>Deutschland</b> kommt.",
-        tipp: "Verbinde filme und regie über filme.regie_id = regie.id",
-        loesung: "SELECT filme.titel FROM filme JOIN regie ON filme.regie_id = regie.id WHERE regie.land = 'Deutschland';" },
-      { titel: "Besucher zählen", text: "Wie viele Besucher hatte jeder Film insgesamt? Zeige <b>Titel</b> und <b>Summe der Besucher</b> (nur Filme mit Vorstellungen).",
-        tipp: "JOIN von filme und vorstellungen, dann SUM(besucher) und GROUP BY.",
-        loesung: "SELECT filme.titel, SUM(vorstellungen.besucher) FROM filme JOIN vorstellungen ON filme.id = vorstellungen.film_id GROUP BY filme.id;" },
-    ],
-  },
-
-  // ------------------------------------------------------------------
-  krimi: {
-    name: "Kriminalfall",
-    beschreibung: "Der verschwundene Pokal – finde mit SQL heraus, wer es war!",
-    story: "Am Freitag, dem 12.12., ist der <b>Schulpokal</b> aus der Vitrine im <b>Foyer</b> verschwunden. " +
-           "Du hast Zugriff auf die Zeugenaussagen, die Daten der Personen und das Protokoll der Türschlösser. " +
-           "Löse die Schritte der Reihe nach – am Ende nennst du den Namen des Täters.",
-    seed: `
-CREATE TABLE personen (
-  id INTEGER PRIMARY KEY,
-  name TEXT NOT NULL,
-  rolle TEXT,
-  klasse TEXT,
-  jacke TEXT,
-  schuhgroesse INTEGER
-);
-INSERT INTO personen VALUES
- (1,'Herr Lorenz','Hausmeister',NULL,'blau',44),
- (2,'Tim Albers','Schüler','10b','rot',42),
- (3,'Sara König','Schülerin','10a','rot',38),
- (4,'Frau Adler','Lehrerin',NULL,'grün',39),
- (5,'Jan Köhler','Schüler','9a','schwarz',42),
- (6,'Nele Graf','Schülerin','9b','gelb',37),
- (7,'Murat Demir','Schüler','10a','rot',42),
- (8,'Frau Weiß','Sekretärin',NULL,'rot',40),
- (9,'Kai Sommer','Schüler','10b','grau',43),
- (10,'Lina Brück','Schülerin','9a','blau',36);
-
-CREATE TABLE zeugen (
-  id INTEGER PRIMARY KEY,
-  name TEXT,
-  aussage TEXT
-);
-INSERT INTO zeugen VALUES
- (1,'Herr Lorenz (Hausmeister)','Um 15:00 Uhr stand der Pokal noch in der Vitrine. Um 16:00 Uhr war sie leer.'),
- (2,'Frau Adler (Lehrerin)','Als ich ins Foyer kam, lief gerade jemand mit einer ROTEN Jacke Richtung Ausgang.'),
- (3,'Nele Graf (Schülerin)','Vor der Vitrine war ein nasser Schuhabdruck. Der Hausmeister hat gemessen: Größe 42.');
-
-CREATE TABLE zutritt (
-  id INTEGER PRIMARY KEY,
-  person_id INTEGER REFERENCES personen(id),
-  raum TEXT,
-  kommen TEXT,
-  gehen TEXT
-);
-INSERT INTO zutritt VALUES
- (1,1,'Foyer','14:00','14:20'),(2,2,'Foyer','15:20','15:55'),(3,3,'Bibliothek','15:00','16:30'),
- (4,4,'Foyer','15:50','16:05'),(5,5,'Foyer','15:10','15:35'),(6,7,'Turnhalle','14:30','16:00'),
- (7,8,'Foyer','12:00','13:00'),(8,9,'Foyer','16:10','16:20'),(9,6,'Mensa','15:00','15:45'),
- (10,10,'Foyer','15:25','15:30'),(11,7,'Foyer','16:05','16:15'),(12,3,'Foyer','16:30','16:35');
-`,
-    aufgaben: [
-      { titel: "1 · Die Zeugen", text: "Lies alle Zeugenaussagen. Zeige alle Daten der Tabelle <code>zeugen</code>.",
-        tipp: "SELECT * FROM zeugen;", loesung: "SELECT * FROM zeugen;" },
-      { titel: "2 · Der Tatort", text: "Zeige alle Einträge aus <code>zutritt</code> für den Raum <b>Foyer</b>.",
-        tipp: "WHERE raum = 'Foyer'", loesung: "SELECT * FROM zutritt WHERE raum = 'Foyer';" },
-      { titel: "3 · Die Tatzeit", text: "Wer war zwischen 15:00 und 16:00 Uhr im Foyer? Zeige <b>person_id</b>, <b>kommen</b> und <b>gehen</b> aller Foyer-Besuche, die <b>vor 16:00</b> begonnen und <b>nach 15:00</b> geendet haben.",
-        tipp: "Die Uhrzeiten sind Text, lassen sich aber trotzdem vergleichen: kommen < '16:00' AND gehen > '15:00'",
-        loesung: "SELECT person_id, kommen, gehen FROM zutritt WHERE raum = 'Foyer' AND kommen < '16:00' AND gehen > '15:00';" },
-      { titel: "4 · Die rote Jacke", text: "Zeige <b>Name</b>, <b>Jacke</b> und <b>Schuhgröße</b> aller Personen mit <b>roter</b> Jacke.",
-        tipp: "WHERE jacke = 'rot'", loesung: "SELECT name, jacke, schuhgroesse FROM personen WHERE jacke = 'rot';" },
-      { titel: "5 · Alles zusammen", text: "Verbinde <code>personen</code> und <code>zutritt</code>: Zeige den <b>Namen</b> der Person, die zur Tatzeit im Foyer war, eine <b>rote Jacke</b> trägt und <b>Schuhgröße 42</b> hat.",
-        tipp: "JOIN zutritt ON personen.id = zutritt.person_id – dann alle Bedingungen mit AND verknüpfen.",
-        loesung: "SELECT personen.name FROM personen JOIN zutritt ON personen.id = zutritt.person_id WHERE zutritt.raum = 'Foyer' AND zutritt.kommen < '16:00' AND zutritt.gehen > '15:00' AND personen.jacke = 'rot' AND personen.schuhgroesse = 42;" },
-      { titel: "6 · Wer war es?", text: "Gib den Namen des Täters ein.", antwort: ["tim albers", "tim", "albers"],
-        erfolg: "Richtig – es war <b>Tim Albers</b>! Er hat den Pokal nur „ausgeliehen“, um ihn für die Schülerzeitung zu fotografieren. Er bringt ihn zurück. <b>Fall gelöst!</b> 🏆",
-        tipp: "Das Ergebnis von Schritt 5 verrät es dir." },
-    ],
-  },
-};
-
-// =====================================================================
-//  BEFEHLSÜBERSICHT (Beispiele beziehen sich auf die Datenbank „Schule“)
-// =====================================================================
-const BEFEHLE = [
-  { gruppe: "Grundlagen", items: [
-    { name: "SELECT … FROM", info: "Wählt Spalten aus einer Tabelle aus. * steht für alle Spalten.",
-      bsp: "SELECT vorname, klasse FROM schueler;" },
-    { name: "WHERE", info: "Filtert Zeilen nach einer Bedingung. Text in 'einfachen Anführungszeichen'.",
-      bsp: "SELECT * FROM schueler WHERE klasse = '9a';" },
-    { name: "ORDER BY", info: "Sortiert das Ergebnis. ASC = aufsteigend (Standard), DESC = absteigend.",
-      bsp: "SELECT * FROM schueler ORDER BY geburtsjahr DESC;" },
-    { name: "LIMIT", info: "Zeigt nur die ersten n Zeilen.",
-      bsp: "SELECT * FROM schueler LIMIT 5;" },
-    { name: "DISTINCT", info: "Entfernt doppelte Zeilen im Ergebnis.",
-      bsp: "SELECT DISTINCT wohnort FROM schueler;" },
-    { name: "AS", info: "Gibt einer Spalte im Ergebnis einen neuen Namen.",
-      bsp: "SELECT vorname AS Name, klasse AS Klasse FROM schueler;" },
-  ]},
-  { gruppe: "Bedingungen", items: [
-    { name: "=  <>  <  >  <=  >=", info: "Vergleiche: gleich, ungleich, kleiner, größer …",
-      bsp: "SELECT * FROM schueler WHERE geburtsjahr >= 2011;" },
-    { name: "AND / OR / NOT", info: "Verknüpft mehrere Bedingungen.",
-      bsp: "SELECT * FROM schueler WHERE klasse = '10a' AND wohnort = 'Mühlheim';" },
-    { name: "LIKE", info: "Sucht nach Mustern. % = beliebig viele Zeichen, _ = genau ein Zeichen.",
-      bsp: "SELECT * FROM schueler WHERE nachname LIKE '%er';" },
-    { name: "IN", info: "Prüft, ob ein Wert in einer Liste vorkommt.",
-      bsp: "SELECT * FROM schueler WHERE wohnort IN ('Talheim', 'Bergdorf');" },
-    { name: "BETWEEN", info: "Prüft, ob ein Wert in einem Bereich liegt (Grenzen inklusive).",
-      bsp: "SELECT * FROM belegung WHERE note BETWEEN 1 AND 2;" },
-    { name: "IS NULL", info: "Findet leere Felder. (= NULL funktioniert nicht!)",
-      bsp: "SELECT * FROM schueler WHERE wohnort IS NULL;" },
-  ]},
-  { gruppe: "Rechnen & Zählen", items: [
-    { name: "COUNT", info: "Zählt Zeilen.", bsp: "SELECT COUNT(*) FROM schueler;" },
-    { name: "SUM / AVG", info: "Summe bzw. Durchschnitt einer Spalte.", bsp: "SELECT AVG(note) FROM belegung;" },
-    { name: "MIN / MAX", info: "Kleinster bzw. größter Wert.", bsp: "SELECT MIN(geburtsjahr), MAX(geburtsjahr) FROM schueler;" },
-    { name: "ROUND", info: "Rundet eine Zahl auf n Nachkommastellen.", bsp: "SELECT ROUND(AVG(note), 2) FROM belegung;" },
-    { name: "GROUP BY", info: "Bildet Gruppen, z. B. um pro Klasse zu zählen.",
-      bsp: "SELECT klasse, COUNT(*) FROM schueler GROUP BY klasse;" },
-    { name: "HAVING", info: "Filtert Gruppen (WHERE filtert Zeilen, HAVING filtert Gruppen).",
-      bsp: "SELECT wohnort, COUNT(*) FROM schueler GROUP BY wohnort HAVING COUNT(*) >= 5;" },
-  ]},
-  { gruppe: "Tabellen verbinden", items: [
-    { name: "JOIN … ON", info: "Verbindet zwei Tabellen über passende Werte (Fremdschlüssel).",
-      bsp: "SELECT kurse.titel, lehrer.name\nFROM kurse\nJOIN lehrer ON kurse.lehrer_id = lehrer.id;" },
-    { name: "LEFT JOIN", info: "Wie JOIN, behält aber auch Zeilen der linken Tabelle ohne Partner.",
-      bsp: "SELECT schueler.vorname, belegung.kurs_id\nFROM schueler\nLEFT JOIN belegung ON schueler.id = belegung.schueler_id;" },
-  ]},
-  { gruppe: "Daten ändern", items: [
-    { name: "INSERT INTO", info: "Fügt eine neue Zeile ein.",
-      bsp: "INSERT INTO lehrer (name, fach) VALUES ('Frau Kaya', 'Chemie');" },
-    { name: "UPDATE … SET", info: "Ändert vorhandene Zeilen. Ohne WHERE werden ALLE Zeilen geändert!",
-      bsp: "UPDATE kurse SET raum = 'R105' WHERE id = 1;" },
-    { name: "DELETE FROM", info: "Löscht Zeilen. Ohne WHERE wird die ganze Tabelle geleert!",
-      bsp: "DELETE FROM belegung WHERE note = 4;" },
-  ]},
-  { gruppe: "Tabellen anlegen", items: [
-    { name: "CREATE TABLE", info: "Legt eine neue Tabelle mit Spalten und Datentypen an.",
-      bsp: "CREATE TABLE haustiere (\n  id INTEGER PRIMARY KEY,\n  name TEXT,\n  tierart TEXT,\n  schueler_id INTEGER\n);" },
-    { name: "DROP TABLE", info: "Löscht eine ganze Tabelle samt Daten.", bsp: "DROP TABLE haustiere;" },
-  ]},
-];
-
-</script>
-<script>
-// =====================================================================
-//  SQL-Engine (sql.js = SQLite im Browser) laden
-//  Reihenfolge: lokaler Ordner "lib/" → jsDelivr → cdnjs
-// =====================================================================
-const SQLJS_QUELLEN = [
-  "lib/",
-  "https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/",
-  "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/",
-];
-function ladeScript(src) {
-  return new Promise((ok, fail) => {
-    const s = document.createElement("script");
-    s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s);
-  });
-}
-async function ladeEngine() {
-  for (const basis of SQLJS_QUELLEN) {
-    try {
-      if (typeof initSqlJs !== "function") await ladeScript(basis + "sql-wasm.js");
-      return await initSqlJs({ locateFile: f => basis + f });
-    } catch (e) { /* nächste Quelle probieren */ }
-  }
-  throw new Error("sql.js konnte nicht geladen werden");
-}
-
-// =====================================================================
-//  Zustand
-// =====================================================================
-let SQL = null;
-const DBS = {};          // key -> { def, db, bytes, info }
-let aktiv = null;        // key der aktiven Datenbank
-let offeneAufgabe = 0;
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-const speicher = {
-  get(k, d) { try { return JSON.parse(localStorage.getItem("sqllabor:" + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("sqllabor:" + k, JSON.stringify(v)); } catch { } },
-};
-
-function neueDb(eintrag) {
-  if (eintrag.bytes) return new SQL.Database(eintrag.bytes);
-  const db = new SQL.Database();
-  db.exec(eintrag.def.seed);
-  return db;
-}
-
-async function bereiteVor(key) {
-  const def = DATENBANKEN[key];
-  const e = { def, bytes: null, info: "" };
-  if (def.datei) {
-    const r = await fetch(def.datei, { cache: "no-cache" });
-    if (!r.ok) throw new Error("Datei fehlt");
-    e.bytes = new Uint8Array(await r.arrayBuffer());
-  }
-  e.db = neueDb(e);
-  e.info = leseVerineInfo(e.db);
-  DBS[key] = e;
-}
-
-// SQLverine-Datenbanken enthalten eine Tabelle "verine_info" mit Autor/Lizenz
-function leseVerineInfo(db) {
-  try {
-    const r = db.exec("SELECT autor_name, lizenz, informationen FROM verine_info LIMIT 1");
-    if (!r.length) return "";
-    const [autor, lizenz, info] = r[0].values[0];
-    const txt = h => { const d = document.createElement("div"); d.innerHTML = h || ""; return d.textContent.trim(); };
-    return [info && txt(info), autor && "Autor: " + autor, lizenz && txt(lizenz)].filter(Boolean).map(esc).join("<br>");
-  } catch { return ""; }
-}
-
-// =====================================================================
-//  Fehlermeldungen auf Deutsch
-// =====================================================================
-function fehlerText(m) {
-  let x;
-  if ((x = m.match(/no such table: (\S+)/))) return `Die Tabelle „${x[1]}“ gibt es nicht. Schau links in der Liste nach, wie die Tabellen heißen.`;
-  if ((x = m.match(/no such column: (\S+)/))) return `Die Spalte „${x[1]}“ gibt es nicht. Prüfe die Schreibweise – oder fehlen Anführungszeichen um einen Text?`;
-  if ((x = m.match(/near "([^"]*)": syntax error/))) return `Syntaxfehler bei „${x[1]}“. Prüfe Schreibweise, Kommas und Anführungszeichen in der Nähe.`;
-  if (/incomplete input/.test(m)) return "Der Befehl ist unvollständig. Fehlt etwas am Ende, z. B. eine Klammer oder ein Anführungszeichen?";
-  if ((x = m.match(/ambiguous column name: (\S+)/))) return `Die Spalte „${x[1]}“ gibt es in mehreren Tabellen. Schreibe die Tabelle davor, z. B. tabelle.${x[1]}`;
-  if ((x = m.match(/table (\S+) already exists/))) return `Die Tabelle „${x[1]}“ gibt es schon.`;
-  if (/UNIQUE constraint failed|PRIMARY KEY/.test(m)) return "Diesen Schlüssel gibt es schon – jeder Primärschlüssel darf nur einmal vorkommen.";
-  if (/NOT NULL constraint failed: (\S+)/.test(m)) return `Das Feld „${m.match(/NOT NULL constraint failed: (\S+)/)[1]}“ darf nicht leer sein.`;
-  if ((x = m.match(/table (\S+) has (\d+) columns but (\d+) values were supplied/))) return `Die Tabelle „${x[1]}“ hat ${x[2]} Spalten, du hast aber ${x[3]} Werte angegeben.`;
-  if (/misuse of aggregate/.test(m)) return "Funktionen wie COUNT, SUM oder AVG darfst du nicht in WHERE benutzen – nimm HAVING.";
-  if (/aggregate functions are not allowed in the GROUP BY/.test(m)) return "Funktionen wie COUNT dürfen nicht im GROUP BY stehen.";
-  if (/no such function: (\S+)/.test(m)) return `Die Funktion „${m.match(/no such function: (\S+)/)[1]}“ kennt SQLite nicht.`;
-  if (/You can only execute one statement|empty/.test(m)) return "Es wurde kein Befehl gefunden.";
-  return "Das hat nicht geklappt.";
-}
-
-// =====================================================================
-//  Oberfläche: Datenbank-Auswahl und Tabellen
-// =====================================================================
-function fuelleAuswahl() {
-  $("dbsel").innerHTML = Object.keys(DBS).map(k =>
-    `<option value="${k}">${esc(DBS[k].def.name)}</option>`).join("");
-  $("dbsel").value = aktiv;
-}
-
-function zeigeTabellen() {
-  const e = DBS[aktiv], db = e.db;
-  $("dbinfo").innerHTML = esc(e.def.beschreibung || "") + (e.info ? `<div style="margin-top:6px;font-size:12px">${e.info}</div>` : "");
-  const namen = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'verine_%' ORDER BY name");
-  const liste = namen.length ? namen[0].values.map(v => v[0]) : [];
-  const offen = new Set([...document.querySelectorAll(".tbl[open]")].map(d => d.dataset.t));
-  $("tables").innerHTML = liste.map(t => {
-    const q = '"' + t.replace(/"/g, '""') + '"';
-    const spalten = db.exec(`PRAGMA table_info(${q})`)[0]?.values || [];
-    const n = db.exec(`SELECT COUNT(*) FROM ${q}`)[0].values[0][0];
-    return `<details class="tbl" data-t="${esc(t)}" ${offen.has(t) ? "open" : ""}>
-      <summary>${esc(t)}<span class="n">${n} Zeilen</span></summary>
-      <ul>${spalten.map(c => `<li class="${c[5] ? "pk" : ""}"><span class="c">${esc(c[1])}</span><span class="t">${esc(c[2] || "")}</span></li>`).join("")}</ul>
-      <button class="show" data-t="${esc(t)}">Inhalt anzeigen</button>
-    </details>`;
-  }).join("") || `<div class="empty">Keine Tabellen</div>`;
-  document.querySelectorAll(".tbl .show").forEach(b => b.onclick = () => {
-    $("sql").value = `SELECT * FROM ${b.dataset.t};`; ausfuehren();
-  });
-}
-
-function wechsle(key) {
-  aktiv = key; offeneAufgabe = 0;
-  $("dbsel").value = key;
-  zeigeTabellen(); zeigeAufgaben();
-  $("msg").hidden = true;
-  $("out").innerHTML = `<div class="empty">Datenbank „${esc(DBS[key].def.name)}“ geöffnet. Öffne eine Tabelle in der Liste oder schreibe einen Befehl.</div>`;
-}
-
-// =====================================================================
-//  Ausführen und Ergebnis anzeigen
-// =====================================================================
-function istLeer(sql) { return !sql.replace(/--.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "").trim(); }
-
-function ausfuehren() {
-  const sql = $("sql").value;
-  const msg = $("msg"), out = $("out");
-  msg.hidden = false;
-  if (istLeer(sql)) { msg.className = "err"; msg.textContent = "Bitte zuerst einen SQL-Befehl eingeben."; return; }
-  const db = DBS[aktiv].db;
-  let res;
-  try { res = db.exec(sql); }
-  catch (e) {
-    msg.className = "err";
-    msg.innerHTML = esc(fehlerText(e.message)) + `<span class="orig">${esc(e.message)}</span>`;
-    return;
-  }
-  const geaendert = db.getRowsModified();
-  zeigeTabellen();
-  if (!res.length) {
-    const istAbfrage = /^\s*(SELECT|WITH|PRAGMA)\b/i.test(sql.replace(/--.*$/gm, ""));
-    msg.className = "ok";
-    msg.textContent = istAbfrage ? "Die Abfrage hat keine Treffer (0 Zeilen)."
-      : `Befehl ausgeführt. ${geaendert} Zeile${geaendert === 1 ? "" : "n"} geändert.`;
-    out.innerHTML = `<div class="empty">${istAbfrage ? "Keine Zeilen gefunden." : "Kein Ergebnis zum Anzeigen – schau dir die Tabelle mit SELECT an."}</div>`;
-    return;
-  }
-  const r = res[res.length - 1];
-  msg.className = "ok";
-  msg.textContent = `${r.values.length} Zeile${r.values.length === 1 ? "" : "n"}` + (res.length > 1 ? ` (Ergebnis des letzten von ${res.length} Befehlen)` : "");
-  out.innerHTML = tabelleHtml(r);
-}
-
-function tabelleHtml(r, max = 1000) {
-  const zeilen = r.values.slice(0, max);
-  return `<table class="res"><thead><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${
-    zeilen.map(z => `<tr>${z.map(v => v === null ? `<td class="null">NULL</td>`
-      : typeof v === "number" ? `<td class="num">${esc(+v.toFixed(6))}</td>`
-      : v instanceof Uint8Array ? `<td class="null">[Binärdaten]</td>`
-      : `<td title="${esc(v)}">${esc(v)}</td>`).join("")}</tr>`).join("")
-  }</tbody></table>` + (r.values.length > max ? `<div class="setlabel">… nur die ersten ${max} von ${r.values.length} Zeilen angezeigt</div>` : "");
-}
-
-// =====================================================================
-//  Aufgaben prüfen
-// =====================================================================
-function letztesErgebnis(db, sql) {
-  const res = db.exec(sql);
-  return res.length ? res[res.length - 1] : { columns: [], values: [] };
-}
-function normal(v) {
-  if (v === null) return "∅";
-  if (typeof v === "number") return String(Math.round(v * 100) / 100);
-  return String(v).trim();
-}
-function vergleiche(a, b, sortiert) {
-  if (a.values.length !== b.values.length) return `Du hast ${a.values.length} Zeile${a.values.length === 1 ? "" : "n"}, erwartet sind ${b.values.length}.`;
-  if (a.values.length && a.columns.length !== b.columns.length) return `Du hast ${a.columns.length} Spalte${a.columns.length === 1 ? "" : "n"}, erwartet sind ${b.columns.length}. Lies genau, welche Spalten gezeigt werden sollen.`;
-  const fa = a.values.map(z => z.map(normal).join("\u0001"));
-  const fb = b.values.map(z => z.map(normal).join("\u0001"));
-  if (sortiert) {
-    if (fa.join("\n") === fb.join("\n")) return null;
-    const gleich = [...fa].sort().join("\n") === [...fb].sort().join("\n");
-    return gleich ? "Die richtigen Zeilen – aber die Reihenfolge stimmt noch nicht." : "Das Ergebnis stimmt noch nicht.";
-  }
-  return [...fa].sort().join("\n") === [...fb].sort().join("\n") ? null : "Das Ergebnis stimmt noch nicht. Vergleiche die Bedingungen mit der Aufgabe.";
-}
-
-function pruefe(i) {
-  const e = DBS[aktiv], a = e.def.aufgaben[i], fb = document.querySelector(`#t${i} .fb`);
-  const sql = $("sql").value;
-  const zeige = (cls, html) => { fb.className = "fb " + cls; fb.innerHTML = html; };
-  if (istLeer(sql)) return zeige("err", "Schreibe zuerst deine Lösung oben in das Eingabefeld.");
-  let db1, db2;
-  try {
-    db1 = neueDb(e); db2 = neueDb(e);
-    let ich, soll;
-    if (a.pruefung) {
-      db1.exec(sql); db2.exec(a.loesung);
-      ich = letztesErgebnis(db1, a.pruefung); soll = letztesErgebnis(db2, a.pruefung);
-    } else {
-      ich = letztesErgebnis(db1, sql); soll = letztesErgebnis(db2, a.loesung);
-    }
-    const f = vergleiche(ich, soll, a.sortiert);
-    if (f) return zeige("err", "✗ " + esc(f));
-    geloest(i);
-    zeige("ok", "✓ Richtig gelöst!" + (a.pruefung ? " (Geprüft an einer frischen Kopie der Datenbank.)" : ""));
-  } catch (err) {
-    zeige("err", "✗ " + esc(fehlerText(err.message)));
-  } finally { db1?.close(); db2?.close(); }
-}
-
-function pruefeAntwort(i) {
-  const a = DBS[aktiv].def.aufgaben[i], fb = document.querySelector(`#t${i} .fb`);
-  const wert = document.querySelector(`#t${i} input`).value.trim().toLowerCase();
-  if (a.antwort.includes(wert)) { geloest(i); fb.className = "fb ok"; fb.innerHTML = a.erfolg || "✓ Richtig!"; }
-  else { fb.className = "fb err"; fb.textContent = "✗ Das stimmt leider nicht. Schau dir dein Ergebnis noch einmal an."; }
-}
-
-function geloest(i) {
-  const s = speicher.get("geloest:" + aktiv, []);
-  if (!s.includes(i)) { s.push(i); speicher.set("geloest:" + aktiv, s); }
-  document.getElementById("t" + i).classList.add("done");
-  fortschritt();
-}
-function fortschritt() {
-  const n = (DBS[aktiv].def.aufgaben || []).length, g = speicher.get("geloest:" + aktiv, []).length;
-  const el = $("prog"); if (!el) return;
-  el.querySelector("span").textContent = `${g} von ${n} gelöst`;
-  el.querySelector(".track div").style.width = (n ? g / n * 100 : 0) + "%";
-}
-
-function zeigeAufgaben() {
-  const def = DBS[aktiv].def, liste = def.aufgaben || [], g = speicher.get("geloest:" + aktiv, []);
-  const p = $("p-aufgaben");
-  if (!liste.length) {
-    p.innerHTML = `<div class="empty">Für diese Datenbank gibt es keine Aufgaben.<br>Du kannst frei üben – schau unter „Befehle“ nach Ideen.</div>`;
-    return;
-  }
-  p.innerHTML = (def.story ? `<div class="story">🔍 ${def.story}</div>` : "") +
-    `<div class="progress" id="prog"><span></span><div class="track"><div></div></div></div>` +
-    liste.map((a, i) => `<div class="task ${g.includes(i) ? "done" : ""} ${i === offeneAufgabe ? "open" : ""}" id="t${i}">
-      <button class="head" data-i="${i}"><span class="nr"><span>${i + 1}</span></span><span class="tt">${esc(a.titel)}</span></button>
-      <div class="body">
-        <p>${a.text}</p>
-        ${a.antwort ? `<input type="text" placeholder="Name eingeben …" aria-label="Antwort">` : ""}
-        <div class="acts">
-          ${a.antwort ? `<button class="btn primary" data-a="antwort">Antwort prüfen</button>`
-                      : `<button class="btn primary" data-a="pruefen">Lösung prüfen</button>`}
-          ${a.tipp ? `<button class="btn" data-a="tipp">Tipp</button>` : ""}
-          ${a.loesung ? `<button class="btn" data-a="loesung">Lösung zeigen</button>` : ""}
-        </div>
-        <div class="fb"></div>
-      </div></div>`).join("");
-  fortschritt();
-  p.querySelectorAll(".task .head").forEach(b => b.onclick = () => {
-    const i = +b.dataset.i, t = $("t" + i), war = t.classList.contains("open");
-    p.querySelectorAll(".task.open").forEach(x => x.classList.remove("open"));
-    if (!war) { t.classList.add("open"); offeneAufgabe = i; }
-  });
-  p.querySelectorAll(".task .acts .btn").forEach(b => b.onclick = () => {
-    const i = +b.closest(".task").id.slice(1), a = liste[i], fb = b.closest(".body").querySelector(".fb");
-    if (b.dataset.a === "pruefen") pruefe(i);
-    else if (b.dataset.a === "antwort") pruefeAntwort(i);
-    else if (b.dataset.a === "tipp") { fb.className = "fb info"; fb.innerHTML = "💡 " + esc(a.tipp); }
-    else if (b.dataset.a === "loesung") {
-      fb.className = "fb info";
-      fb.innerHTML = `Eine mögliche Lösung:<pre>${esc(a.loesung)}</pre><button class="btn" style="margin-top:8px;padding:5px 10px;font-size:13px">In den Editor übernehmen</button>`;
-      fb.querySelector("button").onclick = () => { $("sql").value = a.loesung; $("sql").focus(); };
-    }
-  });
-  p.querySelectorAll(".task input").forEach(inp => inp.onkeydown = ev => {
-    if (ev.key === "Enter") pruefeAntwort(+inp.closest(".task").id.slice(1));
-  });
-}
-
-function zeigeBefehle() {
-  $("p-befehle").innerHTML = `<p style="margin:0 0 12px;color:var(--muted);font-size:14px">Die Beispiele passen zur Datenbank <b>Schule</b>.</p>` +
-    BEFEHLE.map(g => `<div class="grp">${esc(g.gruppe)}</div>` + g.items.map((c, j) =>
-      `<div class="cmd"><b>${esc(c.name)}</b><p>${esc(c.info)}</p><pre>${esc(c.bsp)}</pre>
-       <button class="btn" data-bsp="${esc(c.bsp)}">Ausprobieren</button></div>`).join("")).join("");
-  $("p-befehle").querySelectorAll("[data-bsp]").forEach(b => b.onclick = () => {
-    if (aktiv !== "schule" && DBS.schule) wechsle("schule");
-    $("sql").value = b.dataset.bsp; $("sql").focus();
-    if (/^\s*SELECT/i.test(b.dataset.bsp)) ausfuehren();
-  });
-}
-
-// =====================================================================
-//  Bedienung
-// =====================================================================
-$("b-run").onclick = ausfuehren;
-$("b-clear").onclick = () => { $("sql").value = ""; $("sql").focus(); };
-$("sql").addEventListener("keydown", e => {
-  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ausfuehren(); }
-  if (e.key === "Tab") { e.preventDefault(); const t = e.target, s = t.selectionStart;
-    t.setRangeText("  ", s, t.selectionEnd, "end"); }
-});
-$("dbsel").onchange = () => wechsle($("dbsel").value);
-$("b-reset").onclick = () => {
-  if (!confirm(`Alle Änderungen an „${DBS[aktiv].def.name}“ verwerfen?`)) return;
-  DBS[aktiv].db.close(); DBS[aktiv].db = neueDb(DBS[aktiv]);
-  wechsle(aktiv);
-  $("msg").hidden = false; $("msg").className = "ok"; $("msg").textContent = "Datenbank wurde zurückgesetzt.";
-};
-$("b-open").onclick = () => $("file").click();
-$("file").onchange = async () => {
-  const f = $("file").files[0]; if (!f) return;
-  try {
-    const bytes = new Uint8Array(await f.arrayBuffer());
-    const key = "datei:" + f.name;
-    const e = { def: { name: f.name.replace(/\.(db|sqlite3?|db3)$/i, ""), beschreibung: "Eigene Datei (wird nicht hochgeladen, nur hier im Browser geöffnet).", aufgaben: [] }, bytes };
-    e.db = neueDb(e);
-    e.db.exec("SELECT name FROM sqlite_master LIMIT 1"); // prüft, ob es eine gültige Datenbank ist
-    e.info = leseVerineInfo(e.db);
-    DBS[key] = e; fuelleAuswahl(); wechsle(key);
-  } catch (err) { alert("Die Datei konnte nicht geöffnet werden. Ist es eine SQLite-Datenbank (.db)?"); }
-  $("file").value = "";
-};
-document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
-  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-  $("p-aufgaben").hidden = b.dataset.tab !== "aufgaben";
-  $("p-befehle").hidden = b.dataset.tab !== "befehle";
-});
-
-// =====================================================================
-//  Start
-// =====================================================================
-(async () => {
-  try { SQL = await ladeEngine(); }
-  catch (e) {
-    $("loading").innerHTML = "⚠️ Die SQL-Engine konnte nicht geladen werden.<br>Bitte Internetverbindung prüfen und die Seite neu laden.";
-    return;
-  }
-  for (const key of Object.keys(DATENBANKEN)) {
-    try { await bereiteVor(key); } catch (e) { console.warn("Datenbank übersprungen:", key, e.message); }
-  }
-  const erste = Object.keys(DBS)[0];
-  aktiv = erste; // Start immer mit der ersten Datenbank (Zoo, falls vorhanden)
-  fuelleAuswahl(); zeigeBefehle(); wechsle(aktiv);
-  $("loading").classList.add("hide");
-})();
-</script>
+<script src="datenbanken.js?v=4"></script>
+<script src="aufgaben.js?v=4"></script>
+<script src="befehle.js?v=4"></script>
+<script src="baukasten.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

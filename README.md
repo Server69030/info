@@ -1,30 +1,37 @@
 # SQL-Labor
 
-Eine SQL-Übungsseite für den Informatik-Unterricht. Sie läuft komplett im Browser: Die Datenbanken werden nur dort geladen, und nichts wird an einen Server geschickt.
+Eine SQL-Übungsseite für den Informatik-Unterricht. Sie läuft komplett im Browser, und nichts wird an einen Server geschickt.
 
-## Inhalt
-- `index.html`: die ganze Seite, inklusive der Datenbanken Schule, Kino und Kriminalfall, Aufgaben und Befehlsübersicht
-- `Zoo.db`: die Zoo-Datenbank. Sie wird beim Start automatisch geöffnet, wenn sie neben `index.html` liegt.
+## Dateien (alle im selben Ordner)
+| Datei | Inhalt |
+|---|---|
+| `index.html` | Grundgerüst mit den Seiten Home, Editor und Datenbanken |
+| `style.css` | Design (dunkel, für Tablets optimiert) |
+| `app.js` | Programmlogik: Ausführen, Prüfen, Seiten |
+| `baukasten.js` | Baukasten: Vorlagen, Dropdowns und Knöpfe zum Einsetzen |
+| `datenbanken.js` | Alle eingebauten Datenbanken (Tabellen und Daten) |
+| `aufgaben.js` | Alle Aufgaben mit Musterlösungen |
+| `befehle.js` | Befehlsübersicht mit Erklärungen und Beispielen |
+| `Zoo.db` | Zoo-Datenbank (Lizenz beachten, siehe unten) |
+
+## Datenbanken
+Zoo (aus `Zoo.db`), Schule, Kino, Bibliothek, Online-Shop, Fußball-Liga und Kriminalfall. Außer Zoo sind alle Daten ausgedacht. Über **Datenbanken → Eigene Datenbank öffnen** lässt sich jede SQLite-Datei (.db) laden, auch Dateien aus SQLverine.
 
 ## Veröffentlichen mit GitHub Pages
 1. Neues Repository anlegen, z. B. `sql-labor`.
-2. `index.html`, `Zoo.db` und `README.md` hochladen (Add file → Upload files).
+2. Alle Dateien hochladen (Add file → Upload files).
 3. Settings → Pages → Deploy from a branch → `main` / `(root)` → Save.
-4. Nach 1–2 Minuten ist die Seite erreichbar unter `https://DEIN-NAME.github.io/sql-labor/`.
+4. Adresse: `https://DEIN-NAME.github.io/sql-labor/`
 
-**Achtung, Lizenz der Zoo-Datenbank:** Laut der Datei selbst dürfen nur Inhaber des Buches „Informatik Sekundarstufe I“ (C.C.Buchner) mit ihr arbeiten. Ein öffentliches GitHub-Repository macht die Datei für alle im Internet herunterladbar. Möglichkeiten:
-- `Zoo.db` **nicht** hochladen. Die Schüler öffnen die Datei dann selbst über den Knopf **„Datenbank öffnen“**, z. B. aus dem Schul-Netzlaufwerk oder der Lernplattform. Die übrigen Datenbanken funktionieren weiterhin.
-- Oder die Seite nur lokal bzw. im Schulnetz nutzen.
+Bei Änderungen an CSS oder JS in `index.html` die Zahl hinter `?v=` erhöhen. Dann laden die Browser die neue Version und nicht eine alte aus dem Zwischenspeicher.
 
-## Bedienung
-- Befehl eintippen und **Ausführen** klicken oder **Strg + Enter** drücken.
-- Links stehen die Tabellen mit ihren Spalten. 🔑 markiert den Primärschlüssel.
-- **Zurücksetzen** verwirft alle Änderungen, z. B. nach einem DELETE.
-- **Datenbank öffnen** lädt eine beliebige SQLite-Datei (.db), auch Dateien aus SQLverine.
-- Aufgaben werden automatisch geprüft. Der Fortschritt wird im Browser gespeichert.
+**Lizenz der Zoo-Datenbank:** Laut der Datei dürfen nur Inhaber des Buches „Informatik Sekundarstufe I“ (C.C.Buchner) mit ihr arbeiten. Ein öffentliches Repository macht sie für alle herunterladbar. Alternative: `Zoo.db` nicht hochladen und den Schülern über die Lernplattform geben. Sie öffnen die Datei dann über „Eigene Datenbank öffnen“. Fehlt `Zoo.db`, startet die Seite automatisch mit „Schule“.
 
 ## Eigene Aufgaben ergänzen
-In `index.html` steht ganz oben im Skript der Abschnitt `DATENBANKEN`. Dort hat jede Datenbank eine Liste `aufgaben` mit den Feldern `titel`, `text`, `loesung` und optional `tipp`. `sortiert: true` setzt man, wenn die Reihenfolge zählt.
+In `aufgaben.js` hat jede Datenbank eine Liste. Eine Aufgabe braucht `thema`, `titel`, `text` und `loesung`. Optional sind `tipp`, `sortiert: true` (wenn die Reihenfolge zählt) und `pruefung` (für INSERT, UPDATE und DELETE). Geprüft wird das Ergebnis, nicht der Text. Darum zählen auch andere richtige Lösungen.
 
-## Ohne Internet nutzen (optional)
-Die Seite lädt die SQL-Engine (sql.js) aus dem Internet. Für den Offline-Betrieb legt man die Dateien `sql-wasm.js` und `sql-wasm.wasm` (aus dem npm-Paket `sql.js`, Ordner `dist`) in einen Ordner `lib/` neben `index.html`.
+## Eigene Datenbank einbauen
+In `datenbanken.js` einen neuen Eintrag anlegen, entweder mit `seed` (SQL-Befehle) oder mit `datei: "Name.db"`. Die Datei kommt in denselben Ordner.
+
+## Ohne Internet (optional)
+Die Seite lädt die SQL-Engine sql.js aus dem Internet. Für den Offline-Betrieb `sql-wasm.js` und `sql-wasm.wasm` aus dem npm-Paket `sql.js` (Ordner `dist`) in denselben Ordner legen.
