@@ -77,8 +77,8 @@ const Baukasten = (() => {
       befehl.splice(pos, 0, neu);
     }
     const b = befehl.indexOf(neu);
-    const ersteLuecke = d.teile.findIndex((t, i) => typeof t === "object" && leer(neu.felder[i]));
-    auswahl = ersteLuecke >= 0 ? { b, t: ersteLuecke } : { b, ganz: true };
+    naechstesLeeresFeld();
+    if (!auswahl) auswahl = { b, ganz: true };
     zeichne();
   }
 
@@ -121,6 +121,12 @@ const Baukasten = (() => {
   }
 
   function naechstesLeeresFeld() {
+    // zuerst leere Tabellen-Felder, damit danach nur deren Spalten angeboten werden
+    for (let b = 0; b < befehl.length; b++) {
+      const teile = BAUSTEINE[befehl[b].typ].teile;
+      for (let t = 0; t < teile.length; t++)
+        if (typeof teile[t] === "object" && teile[t].art === "tabelle" && leer(befehl[b].felder[t])) { auswahl = { b, t }; return; }
+    }
     for (let b = 0; b < befehl.length; b++) {
       const teile = BAUSTEINE[befehl[b].typ].teile;
       for (let t = 0; t < teile.length; t++)
@@ -189,9 +195,10 @@ const Baukasten = (() => {
     box.hidden = false;
     const bs = befehl[auswahl.b], teile = BAUSTEINE[bs.typ].teile, teil = teile[auswahl.t];
     const imBefehl = tabellenImBefehl(), qual = mitJoin();
-    const spaltenKnoepfe = (alle = false) => {
-      const quellen = imBefehl.length && !alle ? imBefehl : tabellen();
-      return quellen.map(t => `<div class="opt-gruppe"><span>${esc(t)}</span>${spaltenVon(t).map(c => knopf(c, qual ? `${t}.${c}` : c, "c-spalte")).join("")}</div>`).join("");
+    const spaltenKnoepfe = () => {
+      if (!imBefehl.length) return `<div class="opt-hinweis">Wähle zuerst die Tabelle aus – dann erscheinen hier ihre Spalten.</div>
+        <button type="button" class="btn primary" id="zur-tabelle">Zur Tabelle ___</button>`;
+      return imBefehl.map(t => `<div class="opt-gruppe">${imBefehl.length > 1 ? `<span>${esc(t)}</span>` : ""}${spaltenVon(t).map(c => knopf(c, qual ? `${t}.${c}` : c, "c-spalte")).join("")}</div>`).join("");
     };
     let html = `<div class="opt-titel">${FELD_TITEL[teil.art]}</div>`;
 
@@ -200,9 +207,9 @@ const Baukasten = (() => {
     } else if (teil.art === "spalten") {
       if (wartendeFunktion) html += `<div class="opt-hinweis">${wartendeFunktion}( … ) – jetzt eine Spalte wählen:</div>` + spaltenKnoepfe();
       else {
-        if (!teil.ohneStern) html += knopf("* (alle Spalten)", "*", "c-op");
+        if (!teil.ohneStern && imBefehl.length) html += knopf("* (alle Spalten)", "*", "c-op");
         html += spaltenKnoepfe();
-        if (!teil.ohneStern) html += `<div class="opt-gruppe"><span>Funktionen</span>${knopf("COUNT(*)", "COUNT(*)", "c-fn")}${FUNKTIONEN.map(f => `<button type="button" class="opt c-fn" data-fn="${f}">${f}( … )</button>`).join("")}</div>`;
+        if (!teil.ohneStern && imBefehl.length) html += `<div class="opt-gruppe"><span>Funktionen</span>${knopf("COUNT(*)", "COUNT(*)", "c-fn")}${FUNKTIONEN.map(f => `<button type="button" class="opt c-fn" data-fn="${f}">${f}( … )</button>`).join("")}</div>`;
         if (bs.felder[auswahl.t].length) html += `<div class="opt-hinweis">Tippe weitere Spalten an, um sie hinzuzufügen. ⌫ entfernt die letzte.</div>`;
       }
     } else if (teil.art === "spalte") {
@@ -244,6 +251,8 @@ const Baukasten = (() => {
       setze(w);
     });
     box.querySelectorAll(".opt[data-fn]").forEach(o => o.onclick = () => { wartendeFunktion = o.dataset.fn; zeichneOptionen(); });
+    const zt = $("zur-tabelle");
+    if (zt) zt.onclick = () => { naechstesLeeresFeld(); zeichne(); };
     const inp = $("opt-in");
     if (inp) {
       const ok = () => {
