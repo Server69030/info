@@ -4,63 +4,65 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <title>SQL-Labor</title>
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 
 <header class="top">
-  <a class="logo" href="#home">SQL<span>-Labor</span></a>
+  <a class="logo" href="#home"><span class="logo-tabelle" aria-hidden="true"><i></i><i></i><i></i><i></i></span>SQL-Labor</a>
   <nav class="nav" aria-label="Hauptmenü">
-    <a href="#home" data-seite="home">Home</a>
+    <a href="#home" data-seite="home">Start</a>
     <a href="#editor" data-seite="editor">Editor</a>
     <a href="#datenbanken" data-seite="datenbanken">Datenbanken</a>
   </nav>
 </header>
 
-<!-- ============================ HOME ============================ -->
+<!-- ============================ START ============================ -->
 <main id="seite-home" class="seite">
   <section class="hero">
-    <h1>SQL lernen – <span>direkt im Browser.</span></h1>
-    <p>Wähle eine Datenbank, setze SQL-Befehle aus Bausteinen zusammen oder schreibe sie selbst – und sieh sofort das Ergebnis.</p>
-    <div class="hero-btns">
-      <a class="btn primary gross" href="#editor">Zum Editor</a>
-      <a class="btn gross" href="#datenbanken">Datenbanken ansehen</a>
+    <div class="hero-text">
+      <h1>Frag die Datenbank.</h1>
+      <p>Setz SQL-Befehle aus Bausteinen zusammen oder schreib sie selbst – das Ergebnis siehst du sofort als Tabelle. Läuft im Browser, ohne Anmeldung.</p>
+      <div class="hero-btns">
+        <a class="btn primary gross" href="#editor">Editor öffnen</a>
+        <a class="btn gross" href="#datenbanken">Datenbanken ansehen</a>
+      </div>
     </div>
-  </section>
 
-  <section class="karten3">
-    <a class="karte link" href="#editor">
-      <div class="k-icon">⌨️</div>
-      <h3>Editor</h3>
-      <p>Befehle aus Bausteinen mit leeren Feldern zusammensetzen oder selbst tippen und das Ergebnis als Tabelle sehen.</p>
-    </a>
-    <a class="karte link" href="#datenbanken">
-      <div class="k-icon">🗂️</div>
-      <h3>Datenbanken</h3>
-      <p>Alle Datenbanken mit ihren Tabellen und Spalten durchsuchen. Auch eigene .db-Dateien lassen sich öffnen.</p>
-    </a>
-    <a class="karte link" href="#" data-oeffne="krimi">
-      <div class="k-icon">🔍</div>
-      <h3>Kriminalfall</h3>
-      <p>Der Schulpokal ist verschwunden! Durchsuche Zeugenaussagen und Türprotokolle und finde den Täter.</p>
-    </a>
+    <figure class="demo" aria-label="Beispiel: eine Abfrage und ihr Ergebnis">
+      <div class="demo-befehl">
+        <span class="kw">SELECT</span> <span class="f-spalte">name</span>, <span class="f-spalte">gewicht</span>
+        <span class="kw">FROM</span> <span class="f-tabelle">tier</span><br>
+        <span class="kw">WHERE</span> <span class="f-spalte">tierart</span> <span class="f-op">=</span> <span class="f-wert">'Elefant'</span><br>
+        <span class="kw">ORDER BY</span> <span class="f-spalte">gewicht</span> <span class="kw">DESC</span><br>
+        <span class="kw">LIMIT</span> <span class="f-wert">3</span>;
+      </div>
+      <table class="res demo-tabelle">
+        <thead><tr><th>name</th><th>gewicht</th></tr></thead>
+        <tbody>
+          <tr><td>Ulli</td><td class="num">6800</td></tr>
+          <tr><td>Christian-Albrecht</td><td class="num">6700</td></tr>
+          <tr><td>Bommel</td><td class="num">5340</td></tr>
+        </tbody>
+      </table>
+      <figcaption>Drei Zeilen aus der Zoo-Datenbank</figcaption>
+    </figure>
   </section>
 
   <section class="block">
-    <h2>So funktioniert’s</h2>
+    <h2>So geht’s</h2>
     <ol class="schritte">
-      <li><b>Datenbank wählen</b><span>oben im Editor oder auf der Seite „Datenbanken“</span></li>
-      <li><b>Baustein antippen</b><span>z. B. SELECT ___ FROM ___ – er erscheint mit leeren Feldern</span></li>
-      <li><b>Felder füllen</b><span>ein Feld ___ antippen und unten Tabelle, Spalte oder Wert wählen</span></li>
-      <li><b>Ausführen</b><span>mit dem grünen ▶ – das Ergebnis erscheint darunter</span></li>
+      <li><b>Datenbank wählen.</b> Oben im Editor, zum Beispiel „Zoo“ oder „Schule“.</li>
+      <li><b>Baustein antippen.</b> Etwa <code>SELECT ___ FROM ___</code> – er erscheint mit leeren Feldern.</li>
+      <li><b>Felder füllen.</b> Ein Feld antippen und Tabelle, Spalte oder Wert auswählen.</li>
+      <li><b>Ausführen.</b> Mit „Ausführen“. Das Ergebnis steht darunter.</li>
     </ol>
   </section>
 
   <section class="block">
     <h2>Datenbanken</h2>
-    <div id="home-dbs" class="chips-gross"></div>
+    <div id="home-dbs" class="db-schnell"></div>
   </section>
 </main>
 
@@ -71,38 +73,38 @@
       <span>Datenbank</span>
       <select id="dbsel" aria-label="Datenbank auswählen"></select>
     </label>
-    <button class="btn" id="b-reset" title="Alle Änderungen an dieser Datenbank verwerfen">↺ Zurücksetzen</button>
+    <button class="btn" id="b-reset" title="Alle Änderungen an dieser Datenbank verwerfen">Zurücksetzen</button>
     <div class="modus" role="group" aria-label="Eingabeart">
-      <button class="on" id="m-bau">🧩 Bausteine</button>
-      <button id="m-text">✏️ Selbst schreiben</button>
+      <button class="on" id="m-bau">Bausteine</button>
+      <button id="m-text">Selbst schreiben</button>
     </div>
   </div>
 
   <div class="editor-grid">
     <section class="arbeit">
-      <div class="panel">
+      <div class="blatt editor-blatt">
         <div id="anzeige" class="code-anzeige" aria-live="polite"></div>
         <textarea id="sql" hidden spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off"
-          aria-label="SQL-Eingabe" placeholder="Schreibe hier deinen SQL-Befehl …"></textarea>
+          aria-label="SQL-Eingabe" placeholder="SQL-Befehl hier eintippen …"></textarea>
         <div class="aktionen">
-          <button class="aktion loeschen" id="b-del" title="Markiertes löschen">⌫</button>
+          <button class="aktion loeschen" id="b-del" title="Markiertes löschen">⌫ Löschen</button>
           <span class="hinweis" id="hinweis">Tippe ein Feld ___ an, um es zu füllen.</span>
-          <button class="aktion ausfuehren" id="b-run" title="Ausführen">▶</button>
+          <button class="aktion ausfuehren" id="b-run" title="Ausführen">▶ Ausführen</button>
         </div>
         <div id="optionen" class="optionen" hidden></div>
         <div id="bausteine" class="bausteine"></div>
       </div>
 
-      <div class="panel ergebnis">
+      <div class="blatt ergebnis">
         <div id="msg" hidden></div>
         <div id="out"><div class="leer">Hier erscheint das Ergebnis deiner Abfrage.</div></div>
       </div>
     </section>
 
-    <aside class="panel seite-rechts">
-      <div class="rechts-kopf">Tabellen</div>
+    <details class="blatt seite-rechts" id="tabellen-box" open>
+      <summary class="rechts-kopf">Tabellen</summary>
       <div class="pane" id="p-tabellen"></div>
-    </aside>
+    </details>
   </div>
 </main>
 
@@ -110,13 +112,16 @@
 <main id="seite-datenbanken" class="seite" hidden>
   <div class="db-kopf">
     <h1>Datenbanken</h1>
-    <input type="search" id="suche" placeholder="Suchen: Datenbank, Tabelle oder Spalte …" aria-label="Datenbanken durchsuchen">
+    <input type="search" id="suche" placeholder="Tabelle oder Spalte suchen, z. B. „gewicht“" aria-label="Datenbanken durchsuchen">
+    <p class="legende"><u>Unterstrichen</u> ist jeweils der Primärschlüssel.</p>
   </div>
   <div id="db-liste" class="db-liste"></div>
 
-  <div class="karte eigene">
-    <h3>📂 Eigene Datenbank öffnen</h3>
-    <p>Öffne eine SQLite-Datei (.db), z. B. eine Datenbank aus SQLverine oder aus dem Schulbuch. Die Datei wird nur in deinem Browser geöffnet und nirgendwo hochgeladen.</p>
+  <div class="blatt eigene">
+    <div>
+      <h3>Eigene Datenbank öffnen</h3>
+      <p>Eine SQLite-Datei (.db) vom Gerät laden, zum Beispiel aus SQLverine oder aus dem Schulbuch. Die Datei bleibt auf deinem Gerät.</p>
+    </div>
     <button class="btn primary" id="b-open">Datei auswählen</button>
     <input type="file" id="file" accept=".db,.sqlite,.sqlite3,.db3" hidden>
   </div>
@@ -124,8 +129,8 @@
 
 <div id="loading">SQL-Labor wird geladen …</div>
 
-<script src="datenbanken.js?v=9"></script>
-<script src="baukasten.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="datenbanken.js?v=11"></script>
+<script src="baukasten.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

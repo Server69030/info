@@ -6,7 +6,7 @@ Eine SQL-Übungsseite für den Informatik-Unterricht. Sie läuft komplett im Bro
 | Datei | Inhalt |
 |---|---|
 | `index.html` | Grundgerüst mit den Seiten Home, Editor und Datenbanken |
-| `style.css` | Design (hell, Arial) |
+| `style.css` | Design (schlicht, hell, Arial; passt sich an Handy, Tablet und PC an) |
 | `app.js` | Programmlogik: Ausführen, Seiten, Datenbanken laden |
 | `baukasten.js` | Bausteine-Editor (Befehle aus Bausteinen mit leeren Feldern) |
 | `datenbanken.js` | Alle eingebauten Datenbanken (Tabellen und Daten) |

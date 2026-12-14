@@ -1,6 +1,6 @@
 // =====================================================================
 //  SQL-Labor – Programmlogik
-//  (Datenbanken: datenbanken.js · Baukasten: baukasten.js)
+//  (Datenbanken: datenbanken.js, Baukasten: baukasten.js)
 // =====================================================================
 
 // ---------- SQL-Engine (sql.js = SQLite im Browser) ----------
@@ -99,7 +99,7 @@ function fehlerText(m) {
 }
 
 // =====================================================================
-//  SEITEN (Home · Editor · Datenbanken)
+//  SEITEN (Start, Editor, Datenbanken)
 // =====================================================================
 function zeigeSeite() {
   const s = (location.hash.slice(1) || "home").split("/")[0];
@@ -117,7 +117,7 @@ function oeffneImEditor(key) {
 // ---------- Home ----------
 function zeigeHome() {
   $("home-dbs").innerHTML = Object.values(DBS).map(e =>
-    `<button class="btn" data-oeffne="${esc(e.key)}">${esc(e.def.name)}</button>`).join("");
+    `<button class="db-knopf" data-oeffne="${esc(e.key)}"><b>${esc(e.def.name)}</b><span>${schema(e.db).length} Tabellen</span></button>`).join("");
 }
 document.addEventListener("click", ev => {
   const a = ev.target.closest("[data-oeffne]");
@@ -139,12 +139,15 @@ function zeigeDbListe() {
     const trifft = !such || e.def.name.toLowerCase().includes(such) || (e.def.beschreibung || "").toLowerCase().includes(such) ||
       sch.some(t => t.name.toLowerCase().includes(such) || t.spalten.some(c => c.name.toLowerCase().includes(such)));
     if (!trifft) return "";
-    return `<div class="karte dbkarte">
-      <div class="kopfzeile"><h3>${markiere(e.def.name, such)}</h3><span class="badge">${sch.length} Tabellen</span></div>
-      <p>${markiere(e.def.beschreibung || "", such)}</p>
-      <div class="tabs-liste">${sch.map(t => `<div class="tz"><b>${markiere(t.name, such)}</b> <span style="color:var(--muted)">· ${t.zeilen} Zeilen</span>
-        <span class="sp">${t.spalten.map(c => markiere(c.name, such) + (c.pk ? " 🔑" : "")).join(", ")}</span></div>`).join("")}</div>
-      <div class="knoepfe"><button class="btn primary" data-oeffne="${esc(e.key)}">Im Editor öffnen</button></div></div>`;
+    return `<article class="db-eintrag">
+      <div class="db-info">
+        <h3>${markiere(e.def.name, such)}</h3>
+        <p>${markiere(e.def.beschreibung || "", such)}</p>
+        <button class="btn primary" data-oeffne="${esc(e.key)}">Im Editor öffnen</button>
+      </div>
+      <div class="db-tabellen">${sch.map(t => `<div class="tz"><div class="tz-kopf"><b>${markiere(t.name, such)}</b><span>${t.zeilen} Zeilen</span></div>
+        <div class="sp">${t.spalten.map(c => `<span class="${c.pk ? "pk" : ""}"${c.pk ? ' title="Primärschlüssel"' : ""}>${markiere(c.name, such)}</span>`).join("")}</div></div>`).join("")}</div>
+    </article>`;
   }).join("");
   $("db-liste").innerHTML = karten || `<div class="leer">Nichts gefunden für „${esc(such)}“.</div>`;
 }
@@ -165,13 +168,13 @@ function wechsle(key) {
   Baukasten.leeren();
   aktualisiereSchema();
   $("msg").hidden = true;
-  $("out").innerHTML = `<div class="leer">Datenbank „${esc(DBS[key].def.name)}“ geöffnet. Rechts siehst du die Tabellen – tippe unten auf einen Baustein.</div>`;
+  $("out").innerHTML = `<div class="leer">Datenbank „${esc(DBS[key].def.name)}“ geöffnet. Unter „Tabellen“ siehst du, was drin ist. Tippe auf einen Baustein, um anzufangen.</div>`;
 }
 
 function aktualisiereSchema() {
   const e = DBS[aktiv];
   const offen = new Set([...document.querySelectorAll(".tbl[open]")].map(d => d.dataset.t));
-  $("p-tabellen").innerHTML = (e.def.story ? `<div class="story">🔍 ${e.def.story}</div>` : "") +
+  $("p-tabellen").innerHTML = (e.def.story ? `<div class="story">${e.def.story}</div>` : "") +
     `<p class="dbinfo">${esc(e.def.beschreibung || "")}${e.info ? `<br><span style="font-size:12px">${e.info}</span>` : ""}</p>` +
     schema(e.db).map(t => `<details class="tbl" data-t="${esc(t.name)}" ${offen.has(t.name) ? "open" : ""}>
       <summary>${esc(t.name)}<span class="n">${t.zeilen} Zeilen</span></summary>
@@ -220,7 +223,7 @@ function fuehreAus(sql) {
   }
   const r = res[res.length - 1];
   msg.className = "ok";
-  msg.textContent = `${r.values.length} Zeile${r.values.length === 1 ? "" : "n"}` + (res.length > 1 ? ` · Ergebnis des letzten von ${res.length} Befehlen` : "");
+  msg.textContent = `${r.values.length} Zeile${r.values.length === 1 ? "" : "n"}` + (res.length > 1 ? ` (Ergebnis des letzten von ${res.length} Befehlen)` : "");
   out.innerHTML = tabelleHtml(r);
 }
 
@@ -293,5 +296,6 @@ window.addEventListener("hashchange", zeigeSeite);
   aktiv = Object.keys(DBS)[0];
   Baukasten.init();
   fuelleAuswahl(); zeigeHome(); wechsle(aktiv); zeigeSeite();
+  if (matchMedia("(max-width: 900px)").matches) $("tabellen-box").open = false;
   $("loading").classList.add("weg");
 })();
